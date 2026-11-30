@@ -1012,7 +1012,7 @@ int NAPIRemoteObject::OnJsRemoteRequest(CallbackParam *jsParam)
     }
 
     int timerId = HiviewDFX::XCollie::GetInstance().SetTimer(descriptor, JS_CALLBACK_TIMEOUT, nullptr, nullptr,
-        HiviewDFX::XCOLLIE_FALG_LOG);
+        HiviewDFX::XCOLLIE_FLAG_LOG);
     std::unique_lock<std::mutex> lock(jsParam->lockInfo->mutex);
     jsParam->lockInfo->condition.wait(lock, [&jsParam] { return jsParam->lockInfo->ready; });
     HiviewDFX::XCollie::GetInstance().CancelTimer(timerId);
