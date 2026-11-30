@@ -33,6 +33,8 @@
 #include "napi_rpc_error.h"
 #include "native_engine/native_value.h"
 #include "napi_process_skeleton.h"
+#include "xcollie/xcollie.h"
+#include "xcollie/xcollie_define.h"
 
 namespace OHOS {
 static constexpr OHOS::HiviewDFX::HiLogLabel LOG_LABEL = { LOG_CORE, LOG_ID_IPC_NAPI, "napi_remoteObject" };
@@ -57,6 +59,8 @@ static const uint64_t HITRACE_TAG_RPC = (1ULL << 46); // RPC and IPC tag.
 
 static std::atomic<int32_t> bytraceId = 1000;
 static NapiError napiErr;
+
+static constexpr int32_t JS_CALLBACK_TIMEOUT = 10;
 
 static bool IsValidParamWithNotify(napi_value value, CallbackParam *param, const char *errDesc,
     bool notifyFlag = true)
@@ -470,7 +474,7 @@ static void OnJsRemoteRequestCallBack(CallbackParam *param, std::string &desc)
     uint64_t curTime = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
 
-    ZLOGI(LOG_LABEL, "%{public}s time:%{public}" PRIu64, desc.c_str(), curTime);
+    ZLOGI_NOFUNC(LOG_LABEL, "js callback is %{public}s time:%{public}" PRIu64, desc.c_str(), curTime);
 
     NapiScope napiScope(param->env);
     if (!napiScope.IsValid()) {
@@ -997,7 +1001,7 @@ int NAPIRemoteObject::OnJsRemoteRequest(CallbackParam *jsParam)
     ZLOGD(LOG_LABEL, "start nv queue work loop. desc:%{public}s time:%{public}" PRIu64,
         desc_.c_str(), curTime);
 
-    std::string descriptor = desc_ + ":" + std::to_string(gettid());
+    std::string descriptor = desc_ + "-" + std::to_string(jsParam-> code) + "-" + std::to_string(gettid());
     auto task = [jsParam, &descriptor]() {
         OnJsRemoteRequestCallBack(jsParam, descriptor);
     };
@@ -1007,8 +1011,11 @@ int NAPIRemoteObject::OnJsRemoteRequest(CallbackParam *jsParam)
         return ERR_SEND_EVENT;
     }
 
+    int timerId = HiviewDFX::XCollie::GetInstance().SetTimer(descriptor, JS_CALLBACK_TIMEOUT, nullptr, nullptr,
+        HiviewDFX::XCOLLIE_FALG_LOG);
     std::unique_lock<std::mutex> lock(jsParam->lockInfo->mutex);
     jsParam->lockInfo->condition.wait(lock, [&jsParam] { return jsParam->lockInfo->ready; });
+    HiviewDFX::XCollie::GetInstance().CancelTimer(timerId);
     return jsParam->result;
 }
 

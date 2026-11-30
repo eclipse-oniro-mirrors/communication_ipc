@@ -58,6 +58,7 @@ if (support_jsapi) {
       "libuv:uv",
       "napi:ace_napi",
       "node:node_header_notice",
+      "hicollie:libhicollie",
     ]
 
     defines = []
