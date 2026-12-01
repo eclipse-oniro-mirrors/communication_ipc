@@ -474,7 +474,7 @@ static void OnJsRemoteRequestCallBack(CallbackParam *param, std::string &desc)
     uint64_t curTime = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
 
-    ZLOGI_NOFUNC(LOG_LABEL, "js callback is %{public}s time:%{public}" PRIu64, desc.c_str(), curTime);
+    ZLOGI_NOFUNC(LOG_LABEL, "JSCallback:%{public}s time:%{public}" PRIu64, desc.c_str(), curTime);
 
     NapiScope napiScope(param->env);
     if (!napiScope.IsValid()) {
@@ -1001,7 +1001,7 @@ int NAPIRemoteObject::OnJsRemoteRequest(CallbackParam *jsParam)
     ZLOGD(LOG_LABEL, "start nv queue work loop. desc:%{public}s time:%{public}" PRIu64,
         desc_.c_str(), curTime);
 
-    std::string descriptor = desc_ + "-" + std::to_string(jsParam-> code) + "-" + std::to_string(gettid());
+    std::string descriptor = desc_ + "-" + std::to_string(jsParam->code) + "-" + std::to_string(gettid());
     auto task = [jsParam, &descriptor]() {
         OnJsRemoteRequestCallBack(jsParam, descriptor);
     };
