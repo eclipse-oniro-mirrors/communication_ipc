@@ -51,6 +51,7 @@
           "selinux",
           "rust",
           "faultloggerd",
+          "hicollie",
           "runtime_core",
           "rust_cxx",
           "taihe_ffi_gen"
