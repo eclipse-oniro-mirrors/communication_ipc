@@ -372,6 +372,11 @@ static void IpcJoinThread(bool initiative)
         bwr.read_consumed = 0;
         bwr.read_buffer = (uintptr_t)readbuf;
         ret = ioctl(g_connector->fd, BINDER_WRITE_READ, &bwr);
+        if (ret < 0 && errno == EINTR) {
+            // This loop only reads (write_size is zero). A diagnostic signal
+            // must not retire the Binder worker or replay a transaction.
+            continue;
+        }
         if (ret < 0) {
             RPC_LOG_ERROR("ioctl failed errno = %d.", errno);
             break;
