@@ -41,6 +41,7 @@ if (support_jsapi) {
       "$TAIHE_FILE_PATH/src/ohos.rpc.rpc.ani.cpp",
       "$TAIHE_FILE_PATH/src/ohos.rpc.rpc.abi.c",
     ]
+    use_ats = true
   }
 
   taihe_shared_library("rpc_taihe") {
@@ -73,7 +74,7 @@ if (support_jsapi) {
 
   generate_static_abc("rpc_taihe_abc") {
     base_url = "$TAIHE_FILE_PATH"
-    files = [ "$TAIHE_FILE_PATH/@ohos.rpc.ets" ]
+    files = [ "$TAIHE_FILE_PATH/@ohos.rpc.ats" ]
     is_boot_abc = "True"
     device_dst_file = "/system/framework/rpc_taihe_abc.abc"
     dependencies = [ ":rpc_taihe_generate" ]
