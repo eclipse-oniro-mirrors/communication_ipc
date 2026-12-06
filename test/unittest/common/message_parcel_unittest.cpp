@@ -16,6 +16,9 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
+#include <sys/resource.h>
+#include <unistd.h>
+
 #define private public
 #include "buffer_object.h"
 #include "dbinder_session_object.h"
@@ -433,6 +436,115 @@ HWTEST_F(MessageParcelTest, ReadAshmemTest001, TestSize.Level1)
 
     auto ret = parcel.ReadAshmem();
     ASSERT_TRUE(ret == nullptr);
+}
+
+/**
+ * @tc.name: ReadAshmemTest002
+ * @tc.desc: Verify the MessageParcel::ReadAshmem function with valid ashmem
+ * @tc.type: FUNC
+ */
+HWTEST_F(MessageParcelTest, ReadAshmemTest002, TestSize.Level1)
+{
+    MessageParcel parcel;
+    std::string name = "ashmem_read_test002";
+    sptr<Ashmem> ashmem = Ashmem::CreateAshmem(name.c_str(), 1024);
+    ASSERT_TRUE(ashmem != nullptr);
+
+    bool ret = parcel.WriteAshmem(ashmem);
+    ASSERT_TRUE(ret);
+    parcel.RewindRead(0);
+
+    sptr<Ashmem> readAshmem = parcel.ReadAshmem();
+    ASSERT_TRUE(readAshmem != nullptr);
+    EXPECT_EQ(readAshmem->GetAshmemSize(), 1024);
+
+    ashmem->CloseAshmem();
+    readAshmem->CloseAshmem();
+}
+
+/**
+ * @tc.name: ReadAshmemTest003
+ * @tc.desc: Verify the MessageParcel::ReadAshmem function when size is zero
+ * @tc.type: FUNC
+ */
+HWTEST_F(MessageParcelTest, ReadAshmemTest003, TestSize.Level1)
+{
+    MessageParcel parcel;
+    std::string name = "ashmem_read_test003";
+    sptr<Ashmem> ashmem = Ashmem::CreateAshmem(name.c_str(), 1024);
+    ASSERT_TRUE(ashmem != nullptr);
+    int fd = ashmem->GetAshmemFd();
+    ASSERT_GE(fd, 0);
+
+    bool ret = parcel.WriteFileDescriptor(fd);
+    ASSERT_TRUE(ret);
+    ret = parcel.WriteInt32(0);
+    ASSERT_TRUE(ret);
+    parcel.RewindRead(0);
+
+    sptr<Ashmem> readAshmem = parcel.ReadAshmem();
+    EXPECT_EQ(readAshmem, nullptr);
+
+    ashmem->CloseAshmem();
+}
+
+/**
+ * @tc.name: ReadAshmemTest004
+ * @tc.desc: Verify the MessageParcel::ReadAshmem function when size is negative
+ * @tc.type: FUNC
+ */
+HWTEST_F(MessageParcelTest, ReadAshmemTest004, TestSize.Level1)
+{
+    MessageParcel parcel;
+    std::string name = "ashmem_read_test004";
+    sptr<Ashmem> ashmem = Ashmem::CreateAshmem(name.c_str(), 1024);
+    ASSERT_TRUE(ashmem != nullptr);
+    int fd = ashmem->GetAshmemFd();
+    ASSERT_GE(fd, 0);
+
+    bool ret = parcel.WriteFileDescriptor(fd);
+    ASSERT_TRUE(ret);
+    ret = parcel.WriteInt32(-1);
+    ASSERT_TRUE(ret);
+    parcel.RewindRead(0);
+
+    sptr<Ashmem> readAshmem = parcel.ReadAshmem();
+    EXPECT_EQ(readAshmem, nullptr);
+
+    ashmem->CloseAshmem();
+}
+
+/**
+ * @tc.name: ReadAshmemTest005
+ * @tc.desc: Verify the MessageParcel::ReadAshmem function when Ashmem allocation fails
+ * @tc.type: FUNC
+ */
+HWTEST_F(MessageParcelTest, ReadAshmemTest005, TestSize.Level1)
+{
+    MessageParcel parcel;
+    std::string name = "ashmem_read_test005";
+    sptr<Ashmem> ashmem = Ashmem::CreateAshmem(name.c_str(), 1024);
+    ASSERT_TRUE(ashmem != nullptr);
+
+    bool ret = parcel.WriteAshmem(ashmem);
+    ASSERT_TRUE(ret);
+    parcel.RewindRead(0);
+
+    struct rlimit oldLimit;
+    ASSERT_EQ(getrlimit(RLIMIT_AS, &oldLimit), 0);
+
+    struct rlimit newLimit;
+    newLimit.rlim_cur = 1 * 1024 * 1024;
+    newLimit.rlim_max = oldLimit.rlim_max;
+    ASSERT_EQ(setrlimit(RLIMIT_AS, &newLimit), 0);
+
+    sptr<Ashmem> readAshmem = parcel.ReadAshmem();
+
+    setrlimit(RLIMIT_AS, &oldLimit);
+
+    EXPECT_EQ(readAshmem, nullptr);
+
+    ashmem->CloseAshmem();
 }
 
 /**

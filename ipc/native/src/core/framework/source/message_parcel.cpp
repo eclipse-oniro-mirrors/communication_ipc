@@ -579,7 +579,12 @@ sptr<Ashmem> MessageParcel::ReadAshmem()
         ::close(fd);
         return nullptr;
     }
-    return new (std::nothrow) Ashmem(fd, size);
+    sptr<Ashmem> ashmem = new (std::nothrow) Ashmem(fd, size);
+    if (ashmem == nullptr) {
+        ZLOGE(LOG_LABEL, "new Ashmem failed, close fd:%{public}d", fd);
+        ::close(fd);
+    }
+    return ashmem;
 }
 
 bool MessageParcel::Append(MessageParcel &data)
