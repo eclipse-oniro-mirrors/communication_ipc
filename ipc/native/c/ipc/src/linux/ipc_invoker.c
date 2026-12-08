@@ -100,23 +100,45 @@ static void DeleteBinderConnector(void)
     pthread_mutex_unlock(&g_connectorMutex);
 }
 
+#define BINDER_EINTR_MAX_RETRY 20U
+
 static int32_t BinderWrite(void *data, size_t len)
 {
     struct binder_write_read bwr;
     int32_t res;
+    size_t consumed = 0;
+    uint32_t retry = 0;
 
-    bwr.write_size = len;
-    bwr.write_consumed = 0;
-    bwr.write_buffer = (uintptr_t)data;
-    bwr.read_size = 0;
-    bwr.read_consumed = 0;
-    bwr.read_buffer = 0;
-    res = ioctl(g_connector->fd, BINDER_WRITE_READ, &bwr);
-    if (res < 0) {
-        RPC_LOG_ERROR("binder write ioctl failed errno = %d.", errno);
-        return IPC_INVOKER_IOCTL_FAILED;
+    while (1) {
+        bwr.write_size = len - consumed;
+        bwr.write_consumed = 0;
+        bwr.write_buffer = (uintptr_t)data + consumed;
+        bwr.read_size = 0;
+        bwr.read_consumed = 0;
+        bwr.read_buffer = 0;
+        res = ioctl(g_connector->fd, BINDER_WRITE_READ, &bwr);
+        if (res >= 0) {
+            return ERR_NONE;
+        }
+        if (errno != EINTR) {
+            RPC_LOG_ERROR("binder write ioctl failed errno = %d.", errno);
+            return IPC_INVOKER_IOCTL_FAILED;
+        }
+        // A signal interrupted the write. binder only advances write_consumed on
+        // whole-command boundaries, so resuming from it never splits a command:
+        // zero consumed means nothing was delivered, partial consumed means the
+        // remaining bytes are still a valid command stream.
+        consumed += (size_t)bwr.write_consumed;
+        if (consumed >= len) {
+            // The whole stream was accepted before the signal arrived.
+            return ERR_NONE;
+        }
+        if (++retry >= BINDER_EINTR_MAX_RETRY) {
+            RPC_LOG_ERROR("binder write interrupted %u times, consumed %u of %u.",
+                retry, (unsigned)consumed, (unsigned)len);
+            return IPC_INVOKER_IOCTL_FAILED;
+        }
     }
-    return ERR_NONE;
 }
 
 static int32_t AcquireHandle(int32_t handle)
@@ -243,7 +265,10 @@ static void HandleTransaction(const struct binder_transaction_data *tr)
         IpcFreeBuffer((void *)(tr->data.ptr.buffer));
     } else {
         IpcFreeBuffer((void *)(tr->data.ptr.buffer));
-        SendReply(&reply, &error);
+        int32_t replyRet = SendReply(&reply, &error);
+        if (replyRet != ERR_NONE) {
+            RPC_LOG_ERROR("send reply failed ret = %d, the caller may time out.", replyRet);
+        }
     }
     threadContext->callerPid = oldPid;
     threadContext->callerUid = oldUid;
@@ -268,7 +293,10 @@ static void HandleDeadBinderDone(void *cookie)
     } __attribute__((packed)) data;
     data.cmd = BC_DEAD_BINDER_DONE;
     data.cookie = (binder_uintptr_t)cookie;
-    BinderWrite(&data, sizeof(data));
+    int32_t ret = BinderWrite(&data, sizeof(data));
+    if (ret != ERR_NONE) {
+        RPC_LOG_ERROR("write dead binder done failed ret = %d.", ret);
+    }
 }
 
 static void HandleDeadBinder(uintptr_t ptr)
@@ -366,7 +394,11 @@ static void IpcJoinThread(bool initiative)
     } else {
         readbuf[0] = BC_REGISTER_LOOPER;
     }
-    BinderWrite(readbuf, sizeof(uint32_t));
+    int32_t writeRet = BinderWrite(readbuf, sizeof(uint32_t));
+    if (writeRet != ERR_NONE) {
+        RPC_LOG_ERROR("register looper failed ret = %d.", writeRet);
+        return;
+    }
     for (; ;) {
         bwr.read_size = sizeof(readbuf);
         bwr.read_consumed = 0;
@@ -474,13 +506,23 @@ static int32_t IpcSendRequest(SvcIdentity target, uint32_t code, IpcIo *data, Ip
     ToTransData(target.handle, code, option.flags, data, &buf);
     struct binder_write_read bwr = {.write_size = sizeof(buf), .write_consumed = 0, .write_buffer = (uintptr_t)&buf};
     uint32_t readbuf[READ_BUFFER_SIZE] = {0};
+    uint32_t writeRetry = 0;
     if (option.flags != TF_OP_ASYNC) {
         while (1) {
+            // Never re-send bytes binder already consumed: on a retry only the
+            // un-consumed tail of the transaction command is handed over again.
+            bwr.write_buffer = (uintptr_t)&buf + bwr.write_consumed;
+            bwr.write_size = sizeof(buf) - bwr.write_consumed;
             bwr.read_size = sizeof(readbuf);
             bwr.read_consumed = 0;
             bwr.read_buffer = (uintptr_t)readbuf;
             if (ioctl(g_connector->fd, BINDER_WRITE_READ, &bwr) < ERR_NONE) {
-                RPC_LOG_ERROR("ipc send request ioctl failed.");
+                if (errno == EINTR && ++writeRetry < BINDER_EINTR_MAX_RETRY) {
+                    // The transaction is already queued; only the reply wait was
+                    // interrupted, so retry without resending it.
+                    continue;
+                }
+                RPC_LOG_ERROR("ipc send request ioctl failed errno = %d.", errno);
                 return IPC_INVOKER_IOCTL_FAILED;
             }
             ret = BinderParse(reply, (uintptr_t)readbuf, bwr.read_consumed, buffer);
@@ -496,12 +538,20 @@ static int32_t IpcSendRequest(SvcIdentity target, uint32_t code, IpcIo *data, Ip
         if (buffer != NULL) {
             *buffer = 0;
         }
-        bwr.read_size = sizeof(readbuf);
-        bwr.read_consumed = 0;
-        bwr.read_buffer = (uintptr_t)readbuf;
-        if (ioctl(g_connector->fd, BINDER_WRITE_READ, &bwr) < ERR_NONE) {
-            RPC_LOG_ERROR("ipc send request ioctl failed.");
-            return IPC_INVOKER_IOCTL_FAILED;
+        while (1) {
+            bwr.write_buffer = (uintptr_t)&buf + bwr.write_consumed;
+            bwr.write_size = sizeof(buf) - bwr.write_consumed;
+            bwr.read_size = sizeof(readbuf);
+            bwr.read_consumed = 0;
+            bwr.read_buffer = (uintptr_t)readbuf;
+            if (ioctl(g_connector->fd, BINDER_WRITE_READ, &bwr) < ERR_NONE) {
+                if (errno == EINTR && ++writeRetry < BINDER_EINTR_MAX_RETRY) {
+                    continue;
+                }
+                RPC_LOG_ERROR("ipc send request ioctl failed errno = %d.", errno);
+                return IPC_INVOKER_IOCTL_FAILED;
+            }
+            break;
         }
         ret = BinderParse(reply, (uintptr_t)readbuf, bwr.read_consumed, NULL);
         ret = (ret == 1) ? 0 : ret;
