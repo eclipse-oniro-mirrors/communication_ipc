@@ -373,8 +373,12 @@ static void IpcJoinThread(bool initiative)
         bwr.read_buffer = (uintptr_t)readbuf;
         ret = ioctl(g_connector->fd, BINDER_WRITE_READ, &bwr);
         if (ret < 0 && errno == EINTR) {
-            // This loop only reads (write_size is zero). A diagnostic signal
-            // must not retire the Binder worker or replay a transaction.
+            // Precondition: this loop is read-only, write_size is always zero here,
+            // so an interrupted ioctl carries no pending data to lose or replay.
+            // A diagnostic signal must not retire the Binder worker either.
+            // NOTE: if write operations are ever added to this loop (write_size > 0),
+            // an interrupted write may need to be re-sent instead of simply retried,
+            // otherwise the pending write data can be lost. Re-evaluate this branch then.
             continue;
         }
         if (ret < 0) {
