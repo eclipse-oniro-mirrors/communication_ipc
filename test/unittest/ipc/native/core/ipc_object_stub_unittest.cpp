@@ -14,6 +14,7 @@
  */
 
 #include <algorithm>
+#include <fcntl.h>
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 #include <pthread.h>
@@ -331,10 +332,11 @@ HWTEST_F(IPCObjectStubTest, OnRemoteDumpTest002, TestSize.Level1)
     MessageParcel reply;
     MessageOption option;
     sptr<IPCObjectStub> stub = new IPCObjectStub(u"testObjectStub");
-    int fd = 1;
+    int fd = open("/dev/null", O_RDONLY);
+    ASSERT_NE(fd, -1);
     data.WriteFileDescriptor(fd);
     NiceMock<IpcObjectStubInterfaceMock> mock;
-    EXPECT_CALL(mock, ReadFileDescriptor).WillOnce(Return(12));
+    EXPECT_CALL(mock, ReadFileDescriptor).WillOnce(Return(fd));
     EXPECT_CALL(mock, ReadString16Vector).WillOnce(Return(false));
     int result = stub->OnRemoteDump(CODE_TEST, data, reply, option);
     EXPECT_EQ(result, ERR_NONE);
