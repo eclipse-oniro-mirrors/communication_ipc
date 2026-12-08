@@ -405,32 +405,32 @@ bool MessageParcel::WriteRawData(const void *data, size_t size)
         return false;
     }
     fdsan_exchange_owner_tag(fd, 0, IPC_FD_TAG);
-    writeRawDataFd_ = fd;
 
     int result = AshmemSetProt(fd, PROT_READ | PROT_WRITE);
     if (result < 0) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "AshmemSetProt failed");
         return false;
     }
     void *ptr = ::mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (ptr == MAP_FAILED) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "mmap failed");
         return false;
     }
     if (!WriteFileDescriptor(fd)) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
         ::munmap(ptr, size);
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "WriteFileDescriptor failed");
         return false;
     }
     if (memcpy_s(ptr, size, data, size) != EOK) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
         ::munmap(ptr, size);
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "memcpy_s failed");
         return false;
     }
+    writeRawDataFd_ = fd;
     kernelMappedWrite_ = ptr;
     rawDataSize_ = size;
     return true;
@@ -466,26 +466,30 @@ const void *MessageParcel::ReadRawDataInner(size_t size)
         }
         return rawData_.get();
     }
+    if (kernelMappedRead_ != nullptr) {
+        ZLOGE(LOG_LABEL, "kernelMappedRead_ is not null");
+        return nullptr;
+    }
     int fd = ReadFileDescriptor();
     if (fd < 0) {
         ZLOGE(LOG_LABEL, "fd is less than 0");
         return nullptr;
     }
     fdsan_exchange_owner_tag(fd, 0, IPC_FD_TAG);
-    readRawDataFd_ = fd;
 
     int ashmemSize = AshmemGetSize(fd);
     if (ashmemSize < 0 || size_t(ashmemSize) < size) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "ashmemSize:%{public}d less than size:%{public}zu", ashmemSize, size);
         return nullptr;
     }
     void *ptr = ::mmap(nullptr, size, PROT_READ, MAP_SHARED, fd, 0);
     if (ptr == MAP_FAILED) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "mmap is failed");
         return nullptr;
     }
+    readRawDataFd_ = fd;
     kernelMappedRead_ = ptr;
     rawDataSize_ = size;
     return ptr;
