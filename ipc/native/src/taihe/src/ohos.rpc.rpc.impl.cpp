@@ -20,6 +20,8 @@
 #include "stdexcept"
 
 #include <cinttypes>
+#include <condition_variable>
+#include <mutex>
 #include <unistd.h>
 
 #include "ashmem.h"
@@ -219,8 +221,6 @@ ANIRemoteObject::~ANIRemoteObject()
 int ANIRemoteObject::OnRemoteRequest(uint32_t code, OHOS::MessageParcel &data, OHOS::MessageParcel &reply,
     OHOS::MessageOption &option)
 {
-    auto [asyncCallback, future] =
-        ::taihe::make_async_pair<::taihe::expected<::ohos::rpc::rpc::RequestResult, ::taihe::error>>();
     auto jsData = taihe::make_holder<MessageSequenceImpl, ::ohos::rpc::rpc::MessageSequence>(&data);
     jsData->AddJsObjWeakRef(jsData);
     auto jsReply = taihe::make_holder<MessageSequenceImpl, ::ohos::rpc::rpc::MessageSequence>(&reply);
@@ -232,20 +232,24 @@ int ANIRemoteObject::OnRemoteRequest(uint32_t code, OHOS::MessageParcel &data, O
     if (res.holds_booleanValue()) {
         bool boolRes = res.get_booleanValue_ref();
         return boolRes ? OHOS::ERR_NONE : OHOS::ERR_UNKNOWN_TRANSACTION;
-    } else {
-        res.get_promiseValue_ref().on_complete(
-            [cb = std::move(asyncCallback), code, jsData = ::ohos::rpc::rpc::MessageSequence(jsData), jsReply =
-            ::ohos::rpc::rpc::MessageSequence(jsReply)](::taihe::expected<bool, ::taihe::error> expectedBool) {
-            if (expectedBool.has_value()) {
-                int32_t retVal = expectedBool.value() ? OHOS::ERR_NONE : OHOS::ERR_UNKNOWN_TRANSACTION;
-                ::ohos::rpc::rpc::RequestResult resRequestResult = { retVal, code, jsData, jsReply };
-                cb.complete(resRequestResult);
-            } else {
-                cb.complete(::taihe::unexpected<taihe::error>(expectedBool.error()));
-            }
-        });
-        return OHOS::ERR_NONE;
     }
+
+    std::mutex mutex;
+    std::condition_variable condition;
+    int32_t result = OHOS::ERR_TRANSACTION_FAILED;
+    bool completed = false;
+    res.get_promiseValue_ref().on_complete(
+        [&mutex, &condition, &completed, &result](::taihe::expected<bool, ::taihe::error> expectedBool) {
+            std::lock_guard<std::mutex> lock(mutex);
+            if (expectedBool.has_value()) {
+                result = expectedBool.value() ? OHOS::ERR_NONE : OHOS::ERR_UNKNOWN_TRANSACTION;
+            }
+            completed = true;
+            condition.notify_all();
+        });
+    std::unique_lock<std::mutex> lock(mutex);
+    condition.wait(lock, [&completed] { return completed; });
+    return result;
 }
 
 int ANIRemoteObject::GetObjectType() const
