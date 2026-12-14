@@ -30,7 +30,7 @@ void AcquireObjectFuzzTest001(FuzzedDataProvider &provider)
 void AcquireObjectFuzzTest002(FuzzedDataProvider &provider)
 {
     std::vector<sptr<Parcelable>> holders;
-    AcquireObject(&flat, holders);
+    AcquireObject(nullptr, holders);
     flat_binder_object flat;
     flat.flags = provider.ConsumeIntegral<uint32_t>();
     flat.handle = provider.ConsumeIntegral<binder_uintptr_t>();
