@@ -790,6 +790,15 @@ int IPCObjectStub::RemoveSessionName(MessageParcel &data)
         ZLOGE(LABEL, "read parcel fail");
         return IPC_STUB_INVALID_DATA_ERR;
     }
+
+    uid_t callerUid = IPCSkeleton::GetCallingUid();
+    pid_t callerPid = IPCSkeleton::GetCallingPid();
+    std::string remover = DBINDER_SOCKET_NAME_PREFIX + std::to_string(callerUid) + "_" + std::to_string(callerPid);
+    if (remover != sessionName) {
+        ZLOGE(LABEL, "not allowed, remover:%{public}s, sessionName:%{public}s", remover.c_str(), sessionName.c_str());
+        return IPC_STUB_INVALID_DATA_ERR;
+    }
+
     if (DBinderSoftbusClient::GetInstance().DBinderRemovePermission(sessionName) != ERR_NONE) {
         ZLOGE(LABEL, "DBinderRemovePermission fail, %{public}s", sessionName.c_str());
         return IPC_STUB_REMOVE_SESSION_NAME_ERR;

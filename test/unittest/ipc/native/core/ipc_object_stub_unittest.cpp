@@ -1461,9 +1461,34 @@ HWTEST_F(IPCObjectStubTest, RemoveSessionNameTest001, TestSize.Level1)
         + std::string("_") + std::to_string(PID_TEST);
 
     EXPECT_CALL(mock, ReadString).WillRepeatedly(Return(sessionName));
+    EXPECT_CALL(mock, GetCallingUid).WillRepeatedly(Return(UID_TEST));
+    EXPECT_CALL(mock, GetCallingPid).WillRepeatedly(Return(PID_TEST));
 
     auto ret = stub->RemoveSessionName(data);
     EXPECT_EQ(ret, ERR_NONE);
+    DBinderSoftbusClient::GetInstance().removePermissionFunc_ = nullptr;
+}
+
+/**
+ * @tc.name: RemoveSessionNameTest002
+ * @tc.desc: Verify the RemoveSessionName function return valid
+ * @tc.type: FUNC
+ */
+HWTEST_F(IPCObjectStubTest, RemoveSessionNameTest002, TestSize.Level1)
+{
+    sptr<IPCObjectStub> stub = new IPCObjectStub(u"testObjectStub");
+    NiceMock<IpcObjectStubInterfaceMock> mock;
+    MessageParcel data;
+    DBinderSoftbusClient::GetInstance().removePermissionFunc_ = [](const char *) { return 0; };
+    std::string sessionName = DBINDER_SOCKET_NAME_PREFIX + std::to_string(UID_TEST + 1)
+        + std::string("_") + std::to_string(PID_TEST);
+
+    EXPECT_CALL(mock, ReadString).WillRepeatedly(Return(sessionName));
+    EXPECT_CALL(mock, GetCallingUid).WillRepeatedly(Return(UID_TEST));
+    EXPECT_CALL(mock, GetCallingPid).WillRepeatedly(Return(PID_TEST));
+
+    auto ret = stub->RemoveSessionName(data);
+    EXPECT_EQ(ret, IPC_STUB_INVALID_DATA_ERR);
     DBinderSoftbusClient::GetInstance().removePermissionFunc_ = nullptr;
 }
 
@@ -1576,6 +1601,8 @@ HWTEST_F(IPCObjectStubTest, DBinderRemoveSessionNameTest003, TestSize.Level1)
 
     EXPECT_CALL(mock, IsLocalCalling).WillRepeatedly(Return(true));
     EXPECT_CALL(mock, ReadString).WillRepeatedly(Return(sessionName));
+    EXPECT_CALL(mock, GetCallingUid).WillRepeatedly(Return(UID_TEST));
+    EXPECT_CALL(mock, GetCallingPid).WillRepeatedly(Return(PID_TEST));
 
     auto ret = stub->DBinderRemoveSessionName(CODE_TEST, data, reply, option);
     EXPECT_EQ(ret, ERR_NONE);
