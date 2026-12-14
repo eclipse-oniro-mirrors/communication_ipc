@@ -59,7 +59,7 @@ void AcquireObject(flat_binder_object *flat, std::vector<sptr<Parcelable>> &hold
     switch (flat->hdr.type) {
         case BINDER_TYPE_BINDER:
             if (flat->binder && flat->cookie != 0) {
-                holders_.push(
+                holders_.push_back(
                     sptr<IRemoteObject>(reinterpret_cast<IRemoteObject *>(flat->cookie)));
             }
             break;
@@ -68,10 +68,10 @@ void AcquireObject(flat_binder_object *flat, std::vector<sptr<Parcelable>> &hold
             if (current == nullptr) {
                 break;
             }
-            sptr<IRemoteObject> remoteObject = 
+            sptr<IRemoteObject> remoteObject =
                 current->QueryObject(current->MakeHandleDescriptor(flat->handle));
             if (remoteObject != nullptr) {
-                holders_.push(remoteObject);
+                holders_.push_back(remoteObject);
             }
             break;
         }
@@ -629,7 +629,7 @@ bool MessageParcel::Append(MessageParcel &data)
         if (!WriteObjectOffset(offset)) {
             ZLOGE(LOG_LABEL, "failed to write object offset");
             return false;
-        }     
+        }
         AcquireObject(flat, holders_);
     }
     return true;
