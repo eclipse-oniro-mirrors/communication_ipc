@@ -340,8 +340,10 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest001, TestSize.Level1)
     sptr<IPCObjectStub> object = sptr<IPCObjectStub>::MakeSptr();
     EXPECT_NE(object, nullptr);
     flat.cookie = reinterpret_cast<binder_uintptr_t>(object.GetRefPtr());
-    AcquireObject(&flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(&flat, holders);
     EXPECT_TRUE((flat.binder && flat.cookie != 0));
+    EXPECT_EQ(holders.size(), 1);
 }
 
 /**
@@ -361,7 +363,9 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest002, TestSize.Level1)
     sptr<IRemoteObject> object = sptr<IPCObjectStub>::MakeSptr(descriptor);
     EXPECT_NE(object, nullptr);
     current->AttachObject(object.GetRefPtr(), false);
-    AcquireObject(&flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(&flat, holders);
+    EXPECT_EQ(holders.size(), 1);
 }
 
 /**
