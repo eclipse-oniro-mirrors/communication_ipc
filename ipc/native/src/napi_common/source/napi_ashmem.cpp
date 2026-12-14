@@ -346,7 +346,9 @@ napi_value NAPIAshmem::MapTypedAshmem(napi_env env, napi_callback_info info)
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::OS_MMAP_ERROR);
     }
-    napiAshmem->GetAshmem()->MapAshmem(mapType);
+    if (!napiAshmem->GetAshmem()->MapAshmem(mapType)) {
+        ZLOGE(LOG_LABEL, "map ashmem failed");
+    }
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     return result;
@@ -375,7 +377,9 @@ napi_value NAPIAshmem::MapReadWriteAshmem(napi_env env, napi_callback_info info)
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::OS_MMAP_ERROR);
     }
-    napiAshmem->GetAshmem()->MapReadAndWriteAshmem();
+    if (!napiAshmem->GetAshmem()->MapReadAndWriteAshmem()) {
+        ZLOGE(LOG_LABEL, "map read and write ashmem failed");
+    }
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     return result;
@@ -404,7 +408,9 @@ napi_value NAPIAshmem::MapReadonlyAshmem(napi_env env, napi_callback_info info)
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::OS_MMAP_ERROR);
     }
-    napiAshmem->GetAshmem()->MapReadOnlyAshmem();
+    if (!napiAshmem->GetAshmem()->MapReadOnlyAshmem()) {
+        ZLOGE(LOG_LABEL, "map readonly ashmem failed");
+    }
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     return result;

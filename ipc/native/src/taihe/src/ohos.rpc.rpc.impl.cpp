@@ -448,7 +448,9 @@ int64_t AshmemImpl::GetNativePtr()
 void AshmemImpl::MapReadWriteAshmem()
 {
     CHECK_NATIVE_OBJECT(ashmem_, OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
-    ashmem_->MapReadAndWriteAshmem();
+    if (!ashmem_->MapReadAndWriteAshmem()) {
+        ZLOGE(LOG_LABEL, "map read and write ashmem failed");
+    }
 }
 
 int32_t AshmemImpl::GetAshmemSize()
@@ -466,7 +468,9 @@ void AshmemImpl::SetProtectionType(int32_t protectionType)
 void AshmemImpl::MapReadonlyAshmem()
 {
     CHECK_NATIVE_OBJECT(ashmem_, OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
-    ashmem_->MapReadOnlyAshmem();
+    if (!ashmem_->MapReadOnlyAshmem()) {
+        ZLOGE(LOG_LABEL, "map readonly ashmem failed");
+    }
 }
 
 void AshmemImpl::MapTypedAshmem(int32_t mapType)
@@ -476,7 +480,9 @@ void AshmemImpl::MapTypedAshmem(int32_t mapType)
         ZLOGE(LOG_LABEL, "napiAshmem mapType error");
         RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_CHECK_PARAM_ERROR);
     }
-    ashmem_->MapAshmem(mapType);
+    if (!ashmem_->MapAshmem(mapType)) {
+        ZLOGE(LOG_LABEL, "map ashmem failed");
+    }
 }
 
 void AshmemImpl::CloseAshmem()
