@@ -51,7 +51,7 @@ using namespace IPC_SINGLE;
 #endif
 static constexpr OHOS::HiviewDFX::HiLogLabel LOG_LABEL = { LOG_CORE, LOG_ID_IPC_PARCEL, "MessageParcel" };
 
-void AcquireObject(flat_binder_object *flat, const void *cookie)
+void AcquireObject(flat_binder_object *flat, std::vector<sptr<Parcelable>> &holders_)
 {
     if (flat == nullptr) {
         return;
@@ -59,17 +59,19 @@ void AcquireObject(flat_binder_object *flat, const void *cookie)
     switch (flat->hdr.type) {
         case BINDER_TYPE_BINDER:
             if (flat->binder && flat->cookie != 0) {
-                reinterpret_cast<IRemoteObject *>(flat->cookie)->IncStrongRef(cookie);
+                holders_.push_back(
+                    sptr<IRemoteObject>(reinterpret_cast<IRemoteObject *>(flat->cookie)));
             }
             break;
         case BINDER_TYPE_HANDLE: {
             IPCProcessSkeleton *current = IPCProcessSkeleton::GetCurrent();
-            IRemoteObject *remoteObject = nullptr;
-            if (current != nullptr) {
-                remoteObject = current->QueryObject(current->MakeHandleDescriptor(flat->handle));
+            if (current == nullptr) {
+                break;
             }
+            sptr<IRemoteObject> remoteObject =
+                current->QueryObject(current->MakeHandleDescriptor(flat->handle));
             if (remoteObject != nullptr) {
-                remoteObject->IncStrongRef(cookie);
+                holders_.push_back(remoteObject);
             }
             break;
         }
@@ -614,22 +616,21 @@ bool MessageParcel::Append(MessageParcel &data)
         return false;
     }
     for (size_t index = 0; index < objectSize; index++) {
-        if (EnsureObjectsCapacity()) {
-            size_t offset = writeCursorOld + newObjectOffsets[index];
-            if (!WriteObjectOffset(offset)) {
-                ZLOGE(LOG_LABEL, "failed to write object offset");
-                return false;
-            }
-            flat_binder_object *flat = reinterpret_cast<flat_binder_object *>(this->GetData() + offset);
-            if (flat == nullptr) {
-                ZLOGE(LOG_LABEL, "flat binder object is nullptr");
-                return false;
-            }
-            AcquireObject(flat, this);
-        } else {
-            ZLOGE(LOG_LABEL, "Failed to ensure parcel capacity");
+        if (!EnsureObjectsCapacity()) {
+            ZLOGE(LOG_LABEL, "failed to ensure parcel capacity");
             return false;
         }
+        size_t offset = writeCursorOld + newObjectOffsets[index];
+        flat_binder_object *flat = reinterpret_cast<flat_binder_object *>(this->GetData() + offset);
+        if (flat == nullptr) {
+            ZLOGE(LOG_LABEL, "flat binder object is nullptr");
+            return false;
+        }
+        if (!WriteObjectOffset(offset)) {
+            ZLOGE(LOG_LABEL, "failed to write object offset");
+            return false;
+        }
+        AcquireObject(flat, holders_);
     }
     return true;
 }

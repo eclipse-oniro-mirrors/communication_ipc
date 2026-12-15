@@ -328,6 +328,23 @@ HWTEST_F(MessageParcelTest, AppendTest003, TestSize.Level1)
 }
 
 /**
+ * @tc.name: AppendTest004
+ * @tc.desc: Verify the MessageParcel::Append function with a parcel containing binder object
+ * @tc.type: FUNC
+ */
+HWTEST_F(MessageParcelTest, AppendTest004, TestSize.Level1)
+{
+    MessageParcel data;
+    sptr<IPCObjectStub> stub = sptr<IPCObjectStub>::MakeSptr();
+    ASSERT_NE(stub, nullptr);
+    ASSERT_TRUE(data.WriteRemoteObject(stub));
+    MessageParcel parcel;
+    ASSERT_TRUE(parcel.Append(data));
+    EXPECT_EQ(parcel.GetOffsetsSize(), 1);
+    EXPECT_EQ(parcel.holders_.size(), 1);
+}
+
+/**
  * @tc.name: AcquireObjectTest001
  * @tc.desc: Verify the AcquireObject function
  * @tc.type: FUNC
@@ -340,8 +357,10 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest001, TestSize.Level1)
     sptr<IPCObjectStub> object = sptr<IPCObjectStub>::MakeSptr();
     EXPECT_NE(object, nullptr);
     flat.cookie = reinterpret_cast<binder_uintptr_t>(object.GetRefPtr());
-    AcquireObject(&flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(&flat, holders);
     EXPECT_TRUE((flat.binder && flat.cookie != 0));
+    EXPECT_EQ(holders.size(), 1);
 }
 
 /**
@@ -361,7 +380,9 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest002, TestSize.Level1)
     sptr<IRemoteObject> object = sptr<IPCObjectStub>::MakeSptr(descriptor);
     EXPECT_NE(object, nullptr);
     current->AttachObject(object.GetRefPtr(), false);
-    AcquireObject(&flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(&flat, holders);
+    EXPECT_EQ(holders.size(), 1);
 }
 
 /**
