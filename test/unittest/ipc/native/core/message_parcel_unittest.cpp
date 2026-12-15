@@ -328,6 +328,23 @@ HWTEST_F(MessageParcelTest, AppendTest003, TestSize.Level1)
 }
 
 /**
+ * @tc.name: AppendTest004
+ * @tc.desc: Verify the MessageParcel::Append function with a parcel containing binder object
+ * @tc.type: FUNC
+ */
+HWTEST_F(MessageParcelTest, AppendTest004, TestSize.Level1)
+{
+    MessageParcel data;
+    sptr<IPCObjectStub> stub = sptr<IPCObjectStub>::MakeSptr();
+    ASSERT_NE(stub, nullptr);
+    ASSERT_TRUE(data.WriteRemoteObject(stub));
+    MessageParcel parcel;
+    ASSERT_TRUE(parcel.Append(data));
+    EXPECT_EQ(parcel.GetOffsetsSize(), 1);
+    EXPECT_EQ(parcel.holders_.size(), 1);
+}
+
+/**
  * @tc.name: AcquireObjectTest001
  * @tc.desc: Verify the AcquireObject function
  * @tc.type: FUNC
