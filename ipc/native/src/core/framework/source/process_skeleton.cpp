@@ -285,7 +285,7 @@ std::unordered_map<void *, std::u16string> ProcessSkeleton::GetValidVtblSnapShot
     CHECK_INSTANCE_EXIT_WITH_RETVAL(exitFlag_, {});
     std::shared_lock<std::shared_mutex> lockGuard(validObjectMutex_);
     std::unordered_map<void *, std::u16string> vtblSnapshot;
-    ZLOGI(LOG_LABEL, "num of validObjectRecord is %{public}zu", validObjectRecord_.size());
+    ZLOGD(LOG_LABEL, "num of validObjectRecord is %{public}zu", validObjectRecord_.size());
     for (const auto &item : validObjectRecord_) {
         IRemoteObject *remoteObject = item.first;
         if (remoteObject == nullptr) {
