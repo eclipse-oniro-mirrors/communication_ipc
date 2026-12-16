@@ -609,7 +609,8 @@ void IPCObjectProxy::SendObituary()
     }
     for (auto iter = toBeReport.begin(); iter != toBeReport.end(); iter++) {
         if ((*iter)->IsDlclosed()) {
-            ZLOGE_NOFUNC(LABEL, "so has been dlclosed, sopath:%{public}s", (*iter)->soPath_.c_str());
+            ZLOGE_NOFUNC(LABEL, "so has been dlclosed, sopath:%{public}s, proxyHandle:%{public}d",
+                (*iter)->soPath_.c_str(), handle_);
             continue;
         }
         sptr<DeathRecipient> recipient = (*iter)->recipient_;
