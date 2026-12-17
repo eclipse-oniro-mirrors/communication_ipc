@@ -450,6 +450,7 @@ void AshmemImpl::MapReadWriteAshmem()
     CHECK_NATIVE_OBJECT(ashmem_, OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     if (!ashmem_->MapReadAndWriteAshmem()) {
         ZLOGE(LOG_LABEL, "map read and write ashmem failed");
+        RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     }
 }
 
@@ -470,6 +471,7 @@ void AshmemImpl::MapReadonlyAshmem()
     CHECK_NATIVE_OBJECT(ashmem_, OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     if (!ashmem_->MapReadOnlyAshmem()) {
         ZLOGE(LOG_LABEL, "map readonly ashmem failed");
+        RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     }
 }
 
@@ -482,6 +484,7 @@ void AshmemImpl::MapTypedAshmem(int32_t mapType)
     }
     if (!ashmem_->MapAshmem(mapType)) {
         ZLOGE(LOG_LABEL, "map ashmem failed");
+        RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     }
 }
 
@@ -1713,6 +1716,13 @@ void MessageSequenceImpl::ReadParcelableArray(::taihe::array_view<::ohos::rpc::r
 {
     CHECK_NATIVE_OBJECT(nativeParcel_, OHOS::RpcTaiheErrorCode::TAIHE_READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR);
     int32_t arrayLength = nativeParcel_->ReadInt32();
+    // Each element has a 4-byte int32_t flags prefix before its unmarshalled payload.
+    CHECK_READ_LENGTH(static_cast<size_t>(arrayLength), BYTE_SIZE_32, nativeParcel_);
+    if (arrayLength != static_cast<int32_t>(parcelableArray.size())) {
+        ZLOGE(LOG_LABEL, "arrayLength:%{public}d mismatch parcelableArray size:%{public}zu", arrayLength,
+            static_cast<size_t>(parcelableArray.size()));
+        RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR);
+    }
     int32_t flags;
     for (uint32_t i = 0; i < static_cast<uint32_t>(arrayLength); i++) {
         flags = nativeParcel_->ReadInt32();
