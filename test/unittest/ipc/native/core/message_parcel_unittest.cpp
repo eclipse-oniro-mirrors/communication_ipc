@@ -145,6 +145,7 @@ HWTEST_F(MessageParcelTest, WriteDBinderProxyTest001, TestSize.Level1)
     auto ret = parcel.WriteDBinderProxy(object, HANDLE_TEST, STUBINDEX_TEST);
     EXPECT_EQ(ret, false);
     delete instance;
+    IPCProcessSkeleton::exitFlag_ = false;
 }
 
 /**
@@ -382,7 +383,7 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest002, TestSize.Level1)
     current->AttachObject(object.GetRefPtr(), false);
     std::vector<sptr<Parcelable>> holders;
     AcquireObject(&flat, holders);
-    EXPECT_EQ(holders.size(), 0);
+    EXPECT_EQ(holders.size(), 1);
 }
 
 /**
