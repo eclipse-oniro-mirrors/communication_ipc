@@ -825,7 +825,7 @@ uint32_t IPCObjectProxy::GetStrongRefCountForStub()
 }
 // LCOV_EXCL_STOP
 
-#ifdef OHOS_PLATFORM
+#ifndef EMULATOR_PLATFORM
 // LCOV_EXCL_START
 bool IPCObjectProxy::CanPromote()
 {
