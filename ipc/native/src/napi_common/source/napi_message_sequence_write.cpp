@@ -1445,7 +1445,6 @@ napi_value NAPI_MessageSequence::JS_reclaim(napi_env env, napi_callback_info inf
     napi_unwrap(env, thisVar, reinterpret_cast<void **>(&napiSequence));
     NAPI_ASSERT(env, napiSequence != nullptr, "napiSequence is null");
     bool isOwner = napiSequence->owner;
-    
     napi_remove_wrap(env, thisVar, (void **)&napiSequence);
     if (isOwner) {
         delete napiSequence;

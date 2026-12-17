@@ -35,14 +35,6 @@ public:
         return sptr_;
     }
 
-    std::shared_ptr<T> GetOrDefault()
-    {
-        if (!sptr_) {
-            sptr_ = std::make_shared<T>();
-        }
-        return sptr_;
-    }
-
 private:
     std::shared_ptr<T> sptr_;
 };
@@ -54,14 +46,6 @@ public:
 
     OHOS::sptr<T> Get()
     {
-        return sptr_;
-    }
-
-    OHOS::sptr<T> GetOrDefault()
-    {
-        if (!sptr_) {
-            sptr_ = OHOS::sptr<T>::MakeSptr();
-        }
         return sptr_;
     }
 

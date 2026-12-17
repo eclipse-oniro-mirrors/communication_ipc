@@ -84,13 +84,12 @@ struct hmb_oneway_spam_state {
 };
 #endif // MEMORY_USAGE_ENABLED
 
-#ifndef __linux__
 #define HMB_ERROR_INFO_LEN 64
 struct hmb_detailed_err {
     uint32_t err_code;
     char err_str[HMB_ERROR_INFO_LEN];
 };
-#endif
+
 struct binder_fd_object {
     struct binder_object_header hdr;
     __u32 pad_flags;
@@ -320,9 +319,7 @@ enum binder_driver_command_protocol {
     BC_REQUEST_REFRESH_NOTIFICATION = _IOW('c', 128, struct binder_handle_cookie),
     BC_CLEAR_REFRESH_NOTIFICATION = _IOW('c', 129, struct binder_handle_cookie),
     BC_REFRESH_BINDER_DONE = _IOW('c', 130, binder_uintptr_t),
-#ifndef __linux__
     HMB_GET_DETAILED_ERROR = _IOWR('b', 161, struct hmb_detailed_err),
-#endif
 };
 #endif /* * _UAPI_LINUX_BINDER_H * */
 

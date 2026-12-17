@@ -15,15 +15,15 @@ import("//build/ohos.gni")
 import("../../../../config.gni")
 
 declare_args() {
-  device_usage_runtime_core_enable = false
+  device_usage_runtime_core_enable = true
   if (defined(global_parts_info) &&
-    defined(global_parts_info.arkcompiler_runtime_core)) {
-    device_usage_runtime_core_enable = true
+    !defined(global_parts_info.arkcompiler_runtime_core)) {
+    device_usage_runtime_core_enable = false
   }
 }
 
 group("rpc_ani_packages") {
-  if (device_usage_runtime_core_enable) {
+  if (support_jsapi && device_usage_runtime_core_enable) {  # support_jsapi由编译框架统一配置，在系统组件为true，在芯片组件为false
     deps = [ "${RPC_ANI_PATH}/rpc:rpc_ani_package" ]
   }
 }

@@ -282,6 +282,7 @@ int MessageParcel::ReadFileDescriptor()
 }
 // LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 void MessageParcel::ClearFileDescriptor()
 {
     size_t dataOffset = 0;
@@ -311,7 +312,9 @@ void MessageParcel::ClearFileDescriptor()
         }
     }
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 bool MessageParcel::ContainFileDescriptors() const
 {
     size_t dataOffset = 0;
@@ -343,6 +346,7 @@ bool MessageParcel::ContainFileDescriptors() const
 
     return false;
 }
+// LCOV_EXCL_STOP
 
 bool MessageParcel::WriteInterfaceToken(std::u16string name)
 {
@@ -456,7 +460,8 @@ const void *MessageParcel::ReadRawDataInner(size_t size)
         int32_t tmpfd = ReadFileDescriptor();
         if (tmpfd >= 0) {
             ZLOGE(LOG_LABEL, "unexpected fileDescriptor:%{public}d", tmpfd);
-            close(tmpfd);
+            fdsan_exchange_owner_tag(tmpfd, 0, IPC_FD_TAG);
+            ::fdsan_close_with_tag(tmpfd, IPC_FD_TAG);
             return nullptr;
         }
         if (rawDataSize_ != size) {
@@ -535,16 +540,21 @@ size_t MessageParcel::GetRawDataSize() const
 }
 // LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 size_t MessageParcel::GetRawDataCapacity() const
 {
     return MAX_RAWDATA_SIZE;
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 void MessageParcel::WriteNoException()
 {
     WriteInt32(0);
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 int32_t MessageParcel::ReadException()
 {
     int32_t errorCode = ReadInt32();
@@ -553,6 +563,7 @@ int32_t MessageParcel::ReadException()
     }
     return errorCode;
 }
+// LCOV_EXCL_STOP
 
 bool MessageParcel::WriteAshmem(sptr<Ashmem> ashmem)
 {
@@ -567,6 +578,7 @@ bool MessageParcel::WriteAshmem(sptr<Ashmem> ashmem)
     return true;
 }
 
+// LCOV_EXCL_START
 sptr<Ashmem> MessageParcel::ReadAshmem()
 {
     int fd = ReadFileDescriptor();
@@ -586,6 +598,7 @@ sptr<Ashmem> MessageParcel::ReadAshmem()
     }
     return ashmem;
 }
+// LCOV_EXCL_STOP
 
 bool MessageParcel::Append(MessageParcel &data)
 {

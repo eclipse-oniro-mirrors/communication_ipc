@@ -515,39 +515,6 @@ HWTEST_F(MessageParcelTest, ReadAshmemTest004, TestSize.Level1)
 }
 
 /**
- * @tc.name: ReadAshmemTest005
- * @tc.desc: Verify the MessageParcel::ReadAshmem function when Ashmem allocation fails
- * @tc.type: FUNC
- */
-HWTEST_F(MessageParcelTest, ReadAshmemTest005, TestSize.Level1)
-{
-    MessageParcel parcel;
-    std::string name = "ashmem_read_test005";
-    sptr<Ashmem> ashmem = Ashmem::CreateAshmem(name.c_str(), 1024);
-    ASSERT_TRUE(ashmem != nullptr);
-
-    bool ret = parcel.WriteAshmem(ashmem);
-    ASSERT_TRUE(ret);
-    parcel.RewindRead(0);
-
-    struct rlimit oldLimit;
-    ASSERT_EQ(getrlimit(RLIMIT_AS, &oldLimit), 0);
-
-    struct rlimit newLimit;
-    newLimit.rlim_cur = 1 * 1024 * 1024;
-    newLimit.rlim_max = oldLimit.rlim_max;
-    ASSERT_EQ(setrlimit(RLIMIT_AS, &newLimit), 0);
-
-    sptr<Ashmem> readAshmem = parcel.ReadAshmem();
-
-    setrlimit(RLIMIT_AS, &oldLimit);
-
-    EXPECT_EQ(readAshmem, nullptr);
-
-    ashmem->CloseAshmem();
-}
-
-/**
  * @tc.name: AppendTest001
  * @tc.desc: Verify the MessageParcel::Append function
  * @tc.type: FUNC

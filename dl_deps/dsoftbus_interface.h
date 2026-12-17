@@ -13,8 +13,22 @@
  * limitations under the License.
  */
 
+/*
+ * Fallback softbus interface header for IPC
+ * SOURCE: IPC repository (manual maintenance)
+ * GENERATED: NO
+ *
+ * This file is used when softbus repository is not available
+ * (e.g., chip component compilation)
+ *
+ * Keep this file synchronized with softbus latest version manually
+ */
+
 #ifndef DSOFTBUS_INTERFACE_H
 #define DSOFTBUS_INTERFACE_H
+
+/* Marker to distinguish from synced version */
+#define DSOFTBUS_INTERFACE_IS_FALLBACK 1
 
 #include <stdbool.h>
 #include <stdint.h>

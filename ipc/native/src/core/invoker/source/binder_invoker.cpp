@@ -218,7 +218,7 @@ bool BinderInvoker::TranslateDBinderProxy(int handle, MessageParcel &parcel)
         auto flat = reinterpret_cast<flat_binder_object *>(dataOffset + *(objOffset + i));
 #ifdef CONFIG_IPC_SINGLE
         if (flat->hdr.type == BINDER_TYPE_HANDLE && flat->cookie != IRemoteObject::IF_PROT_BINDER) {
-            ZLOGE(LABEL, "send dbinder proxy in ipc_single.z.so is not allowed");
+            ZLOGE(LABEL, "sending a dbinder proxy in ipc_single.z.so is not allowed");
             return false;
         }
 #else
@@ -694,7 +694,7 @@ void BinderInvoker::OnBinderRefreshed()
         ZLOGE(LABEL, "proxy is nullptr");
         return;
     }
-    
+
     ProcessSkeleton *current = ProcessSkeleton::GetInstance();
     std::u16string desc;
     if ((current != nullptr) && !current->IsValidObject(proxy, desc)) {
@@ -817,16 +817,19 @@ bool BinderInvoker::GetCallerUserIDFromDriver(uint64_t &callerTokenID, uint64_t 
 {
     if (binderConnector_ == nullptr) {
         userId = 0;
+        ZLOGE(LABEL, "binderConnector_ is null");
         return false;
     }
+
     if (!binderConnector_->IsCallingUserInfoSupported()) {
         userId = 0;
-        ZLOGE(LABEL, "not sup");
+        ZLOGD(LABEL, "not supported");
         return false;
     }
     struct binder_calling_user_info info {};
     int error = binderConnector_->WriteBinder(BINDER_GET_CALLING_USER_INFO, &info);
     if (error != ERR_NONE) {
+        ZLOGD(LABEL, "fail %{public}d ", error);
         userId = 0;
         return false;
     }
@@ -978,12 +981,18 @@ int32_t BinderInvoker::TargetStubSendRequest(const binder_transaction_data &tr,
     int32_t error = ERR_DEAD_OBJECT;
     flagValue = static_cast<uint32_t>(tr.flags) & ~static_cast<uint32_t>(MessageOption::TF_ACCEPT_FDS);
     option.SetFlags(static_cast<int>(flagValue));
+    auto setCallerPid = (DFX_SetBinderCallerPid != nullptr) && (flagValue & TF_ONE_WAY);
+    if (setCallerPid) {
+        DFX_SetBinderCallerPid(callerPid_);
+    }
     if (tr.target.ptr != 0) {
         error = GeneralServiceSendRequest(tr, data, reply, option);
     } else {
         error = SamgrServiceSendRequest(tr, data, reply, option);
     }
-
+    if (setCallerPid) {
+        DFX_SetBinderCallerPid(-1);
+    }
     return error;
 }
 
@@ -1004,9 +1013,11 @@ void BinderInvoker::Transaction(binder_transaction_data_secctx& trSecctx)
         }
         data->InjectOffsets(tr.data.ptr.offsets, tr.offsets_size / sizeof(binder_size_t));
     }
+
     uint32_t &newFlags = const_cast<uint32_t&>(tr.flags);
     int isServerTraced = HitraceInvoker::TraceServerReceive(static_cast<uint64_t>(tr.target.handle),
         tr.code, *data, newFlags);
+
     InvokerProcInfo oldInvokerProcInfo = {
         callerPid_, callerRealPid_, callerUid_, callerTokenID_, firstTokenID_,
 #ifdef CALLING_USER_INFO_ENABLED
@@ -1034,12 +1045,14 @@ void BinderInvoker::Transaction(binder_transaction_data_secctx& trSecctx)
     MessageParcel reply;
     MessageOption option;
     uint32_t flagValue;
+
     SetStatus(IRemoteInvoker::ACTIVE_INVOKER);
     int32_t error = TargetStubSendRequest(tr, *data, reply, option, flagValue);
     HitraceInvoker::TraceServerSend(static_cast<uint64_t>(tr.target.handle), tr.code, isServerTraced, newFlags);
     if (!(flagValue & TF_ONE_WAY)) {
         SendReply(reply, 0, error);
     }
+
     RestoreInvokerProcInfo(oldInvokerProcInfo);
     // restore caller information to another binderinvoker
     AttachInvokerProcInfoWrapper();
@@ -1085,7 +1098,11 @@ void BinderInvoker::OnRemoveRecipientDone()
         } else {
             std::string descTemp = Str16ToStr8(desc);
             CrashObjDumper dumper(descTemp.c_str());
-            proxy->DecStrongRef(this);
+            if (proxy->GetSptrRefCount() <= 0) {
+                ZLOGE(LABEL, "%{public}u is invalid object", ProcessSkeleton::ConvertAddr(proxy));
+            } else {
+                proxy->DecStrongRef(this);
+            }
         }
     }
 }
@@ -1128,7 +1145,6 @@ void BinderInvoker::OnTransaction(uint32_t cmd, int32_t &error)
     } else {
         trSecctx.transaction_data = *(reinterpret_cast<const binder_transaction_data *>(buffer));
     }
-
     Transaction(trSecctx);
 }
 
@@ -1222,7 +1238,6 @@ int BinderInvoker::HandleCommandsInner(uint32_t cmd)
         case BR_CLEAR_REFRESH_NOTIFICATION_DONE:
             OnRemoveRefreshRecipientDone();
             break;
-
         default:
             error = IPC_INVOKER_ON_TRANSACT_ERR;
             break;
@@ -1284,7 +1299,7 @@ void BinderInvoker::UpdateConsumedData(const binder_write_read &bwr, const size_
                 "outAvail:%{public}zu read_consumed:%{public}llu",
                 bwr.write_consumed, outAvail, bwr.read_consumed);
         }
-
+        
         // Moves the data that is not consumed by the binder to the output_ buffer header.
         if (bwr.write_consumed < output_.GetDataSize()) {
             ZLOGI(LABEL, "moves the data that is not consumed by the binder, "
@@ -1421,7 +1436,6 @@ void BinderInvoker::OnTransactionPendingFrozen(MessageParcel *reply, bool &conti
 }
 #endif // FREEZE_PROCESS_ENABLED
 
-#ifndef __linux__
 bool BinderInvoker::GetDetailedErrorInfo(uint32_t &errorCode, std::string &errDesc)
 {
     struct hmb_detailed_err errInfo{};
@@ -1439,7 +1453,6 @@ bool BinderInvoker::GetDetailedErrorInfo(uint32_t &errorCode, std::string &errDe
     errDesc = std::string(errInfo.err_str, len);
     return true;
 }
-#endif
 
 void BinderInvoker::OnDeadOrFailedReply(MessageParcel *reply, bool &continueLoop, int32_t &error, uint32_t cmd)
 {
@@ -2118,4 +2131,3 @@ bool BinderInvoker::GetCallerPidAndUidByStr(const std::string &str, size_t offse
 } // namespace IPC_SINGLE
 #endif
 } // namespace OHOS
-

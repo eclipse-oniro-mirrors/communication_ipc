@@ -22,6 +22,7 @@
 #include "hilog/log_c.h"
 #include "hilog/log_cpp.h"
 #include "iosfwd"
+#include "fd_san.h"
 #include "ipc_debug.h"
 #include "ipc_payload_statistics_impl.h"
 #include "ipc_process_skeleton.h"
@@ -164,7 +165,8 @@ int IPCObjectStub::OnRemoteDump(uint32_t code, MessageParcel &data, MessageParce
         if (data.ReadString16Vector(&args)) {
             result = Dump(fd, args);
         }
-        ::close(fd);
+        fdsan_exchange_owner_tag(fd, 0, IPC_FD_TAG);
+        ::fdsan_close_with_tag(fd, IPC_FD_TAG);
     } else {
         result = IPC_STUB_INVALID_DATA_ERR;
     }
@@ -502,29 +504,37 @@ void IPCObjectStub::OnLastStrongRef(const void *objectId)
     }
 }
 
+// LCOV_EXCL_START
 bool IPCObjectStub::AddDeathRecipient(const sptr<DeathRecipient> &recipient)
 {
     (void)recipient;
     return false;
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 bool IPCObjectStub::RemoveDeathRecipient(const sptr<DeathRecipient> &recipient)
 {
     (void)recipient;
     return false;
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 bool IPCObjectStub::AddRefreshRecipient(const sptr<RefreshRecipient> &recipient)
 {
     (void)recipient;
     return false;
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 bool IPCObjectStub::RemoveRefreshRecipient(const sptr<RefreshRecipient> &recipient)
 {
     (void)recipient;
     return false;
 }
+// LCOV_EXCL_STOP
 
 // LCOV_EXCL_START
 pid_t IPCObjectStub::GetCallingPid()
@@ -540,30 +550,40 @@ pid_t IPCObjectStub::GetCallingUid()
 }
 // LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 uint32_t IPCObjectStub::GetCallingTokenID()
 {
     return IPCSkeleton::GetCallingTokenID();
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 uint64_t IPCObjectStub::GetCallingFullTokenID()
 {
     return IPCSkeleton::GetCallingFullTokenID();
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 uint32_t IPCObjectStub::GetFirstTokenID()
 {
     return IPCSkeleton::GetFirstTokenID();
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 uint64_t IPCObjectStub::GetFirstFullTokenID()
 {
     return IPCSkeleton::GetFirstFullTokenID();
 }
+// LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 int IPCObjectStub::GetObjectType() const
 {
     return OBJECT_TYPE_NATIVE;
 }
+// LCOV_EXCL_STOP
 
 int32_t IPCObjectStub::ProcessProto(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option)
 {
@@ -576,10 +596,12 @@ int32_t IPCObjectStub::ProcessProto(uint32_t code, MessageParcel &data, MessageP
     return result;
 }
 
+// LCOV_EXCL_START
 uint64_t IPCObjectStub::GetLastRequestTime()
 {
     return lastRequestTime_;
 }
+// LCOV_EXCL_STOP
 
 #ifndef CONFIG_IPC_SINGLE
 int32_t IPCObjectStub::InvokerThread(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option)

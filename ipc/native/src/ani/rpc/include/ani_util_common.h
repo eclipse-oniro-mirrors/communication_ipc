@@ -133,40 +133,4 @@ public:
     }
 };
 
-template <typename F>
-class FinalAction {
-public:
-    explicit FinalAction(F func) : func_(std::move(func)) {}
-
-    ~FinalAction() noexcept(noexcept(func_()))
-    {
-        if (!dismissed_) {
-            func_();
-        }
-    }
-
-    FinalAction(const FinalAction &) = delete;
-    FinalAction &operator=(const FinalAction &) = delete;
-
-    FinalAction(FinalAction &&other) noexcept : func_(std::move(other.func_)), dismissed_(other.dismissed_)
-    {
-        other.dismissed_ = true;
-    }
-
-    void dismiss() noexcept
-    {
-        dismissed_ = true;
-    }
-
-private:
-    F func_;
-    bool dismissed_ = false;
-};
-
-template <typename F>
-inline FinalAction<F> finally(F &&func)
-{
-    return FinalAction<F>(std::forward<F>(func));
-}
-
 #endif

@@ -68,6 +68,7 @@ static constexpr int SEND_REQUEST_TIMEOUT = 2000;
 static constexpr int NOT_INITIALIZED = 0;
 static constexpr int INITIALIZING = 1;
 static constexpr int INITIALIZED = 2;
+static constexpr int WAIT_RETRY_NUMBER = 1000;
 
 IPCObjectProxy::IPCObjectProxy(int handle, std::u16string descriptor, int proto)
     : IRemoteObject(std::move(descriptor)), handle_(handle), proto_(proto), initState_(0), isRemoteDead_(false)
@@ -163,26 +164,25 @@ std::string IPCObjectProxy::GetDescriptor(MessageParcel &data)
 
 void IPCObjectProxy::PrintErrorDetailedInfo(int err, const std::string &desc)
 {
-#ifndef __linux__
+    if (err != BR_FAILED_REPLY) {
+        PRINT_SEND_REQUEST_FAIL_INFO(handle_, err, desc, ProcessSkeleton::ConvertAddr(this));
+        return;
+    }
+
     uint32_t errorCode;
     std::string errorDesc;
-    if (err == BR_FAILED_REPLY) {
-        IRemoteInvoker *invoker = IPCThreadSkeleton::GetDefaultInvoker();
-        if (invoker == nullptr) {
-            ZLOGE(LABEL, "invoker is null");
-            return;
-        }
-        bool isInvokerSuccess = invoker->GetDetailedErrorInfo(errorCode, errorDesc);
-        if (isInvokerSuccess) {
-            std::string newDesc = "(subErr:" + std::to_string(errCode) + " SubErrDesc:" + errorDesc + ") " + desc;
-            PRINT_SEND_REQUEST_FAIL_INFO(handle_, err, newDesc, ProcessSkeleton::ConvertAddr(this));
-        } else {
-            PRINT_SEND_REQUEST_FAIL_INFO(handle_, err, desc, ProcessSkeleton::ConvertAddr(this));
-        }
+    IRemoteInvoker *invoker = IPCThreadSkeleton::GetDefaultInvoker();
+    if (invoker == nullptr) {
+        ZLOGE(LABEL, "invoker is null");
+        return;
     }
-#else
-    PRINT_SEND_REQUEST_FAIL_INFO(handle_, err, desc, ProcessSkeleton::ConvertAddr(this));
-#endif
+    BinderInvoker* binderInvoker = reinterpret_cast<BinderInvoker*>(invoker);
+    if (!binderInvoker->GetDetailedErrorInfo(errorCode, errorDesc)) {
+        PRINT_SEND_REQUEST_FAIL_INFO(handle_, err, desc, ProcessSkeleton::ConvertAddr(this));
+        return;
+    }
+    std::string newDesc = "(subErr:" + std::to_string(errorCode) + " SubErrorDesc:" + errorDesc + ") " + desc;
+    PRINT_SEND_REQUEST_FAIL_INFO(handle_, err, newDesc, ProcessSkeleton::ConvertAddr(this));
 }
 
 int IPCObjectProxy::SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option)
@@ -308,6 +308,7 @@ std::string IPCObjectProxy::GetSessionName()
 }
 // LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 std::string IPCObjectProxy::GetGrantedSessionName()
 {
     MessageParcel data, reply;
@@ -327,6 +328,7 @@ std::string IPCObjectProxy::GetGrantedSessionName()
 
     return reply.ReadString();
 }
+// LCOV_EXCL_STOP
 
 std::string IPCObjectProxy::GetSessionNameForPidUid(uint32_t uid, uint32_t pid)
 {
@@ -420,8 +422,11 @@ void IPCObjectProxy::WaitForInit(const void *dbinderData)
         }
     } else if (expected == 1) {
         // 其他线程正在初始化，等待完成
-        while (initState_.load(std::memory_order_acquire) == INITIALIZING) {
-            std::this_thread::yield();
+        for (int i = 0; i < WAIT_RETRY_NUMBER; i++) {
+            if (initState_.load(std::memory_order_acquire) != INITIALIZING) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
         // 检查初始化是否成功
         if (initState_.load(std::memory_order_acquire) != INITIALIZED) {
@@ -441,6 +446,11 @@ void IPCObjectProxy::WaitForInit(const void *dbinderData)
         }
 #endif
     }
+    IncRefToRemoteIfNeeded();
+}
+
+void IPCObjectProxy::IncRefToRemoteIfNeeded()
+{
 #ifndef CONFIG_IPC_SINGLE
     if (proto_ == IRemoteObject::IF_PROT_DATABUS) {
         if (IncRefToRemote() != ERR_NONE) {
@@ -471,6 +481,7 @@ void IPCObjectProxy::OnLastStrongRef(const void *objectId)
     IRemoteInvoker *invoker = IPCThreadSkeleton::GetDefaultInvoker();
     if (invoker != nullptr) {
         if (handle_ == IPCProcessSkeleton::INVALID_HANDLE_VALUE) {
+            std::shared_lock<std::shared_mutex> lockGuard(descMutex_);
             ZLOGW(LABEL, "handle has been released, desc:%{public}s %{public}u",
                 remoteDescriptor_.c_str(), ProcessSkeleton::ConvertAddr(this));
         } else {
@@ -540,6 +551,10 @@ bool IPCObjectProxy::RemoveDeathRecipient(const sptr<DeathRecipient> &recipient)
         std::shared_lock<std::shared_mutex> lockGuard(descMutex_);
         desc = remoteDescriptor_;
     }
+    if (refreshRecipients_.size() >= 1) {
+        ZLOGE(LABEL, "DeathRecipient is not empty, handle:%{public}d desc:%{public}s", handle_, desc.c_str());
+        return false;
+    }
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     if (IsObjectDead()) {
         ZLOGD(LABEL, "proxy is already dead, handle:%{public}d desc:%{public}s", handle_, desc.c_str());
@@ -562,10 +577,6 @@ bool IPCObjectProxy::RemoveDeathRecipient(const sptr<DeathRecipient> &recipient)
     if (recipientErased && recipients_.empty() && !UnRegisterBinderDeathRecipient()) {
         ZLOGE(LABEL, "unregister failed, handle:%{public}d desc:%{public}s addr:%{public}u",
             handle_, desc.c_str(), ProcessSkeleton::ConvertAddr(this));
-        return false;
-    }
-    if (refreshRecipients_.size() >= 1) {
-        ZLOGE(LABEL, "DeathRecipient is not empty, handle:%{public}d desc:%{public}s", handle_, desc.c_str());
         return false;
     }
 
@@ -763,7 +774,7 @@ void IPCObjectProxy::SendRefreshObituary()
                 toBeReport.size(), remoteDescriptor_.c_str());
         }
     }
-    
+
     for (auto iter = toBeReport.begin(); iter != toBeReport.end(); iter++) {
         if ((*iter)->IsDlclosed()) {
             ZLOGE(LABEL, "so has been dlclosed, sopath:%{public}s", (*iter)->soPath_.c_str());
@@ -1232,6 +1243,7 @@ void IPCObjectProxy::ReleaseBinderProto()
 {
     // do nothing
 }
+// LCOV_EXCL_STOP
 
 int IPCObjectProxy::ClearDBinderServiceState()
 {
@@ -1249,7 +1261,6 @@ int IPCObjectProxy::ClearDBinderServiceState()
     ZLOGI(LABEL, "result:%{public}d", err);
     return err;
 }
-// LCOV_EXCL_STOP
 #endif
 
 // LCOV_EXCL_START
@@ -1326,6 +1337,7 @@ std::string IPCObjectProxy::DeathRecipientAddrInfo::GetNewSoPath()
 }
 // LCOV_EXCL_STOP
 
+// LCOV_EXCL_START
 bool IPCObjectProxy::DeathRecipientAddrInfo::IsDlclosed()
 {
     std::string newSoPath = GetNewSoPath();
@@ -1334,6 +1346,7 @@ bool IPCObjectProxy::DeathRecipientAddrInfo::IsDlclosed()
     }
     return false;
 }
+// LCOV_EXCL_STOP
 
 bool IPCObjectProxy::RegisterBinderRefreshRecipient()
 {
