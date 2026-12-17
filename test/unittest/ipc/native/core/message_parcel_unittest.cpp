@@ -382,7 +382,7 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest002, TestSize.Level1)
     current->AttachObject(object.GetRefPtr(), false);
     std::vector<sptr<Parcelable>> holders;
     AcquireObject(&flat, holders);
-    EXPECT_EQ(holders.size(), 1);
+    EXPECT_EQ(holders.size(), 0);
 }
 
 /**

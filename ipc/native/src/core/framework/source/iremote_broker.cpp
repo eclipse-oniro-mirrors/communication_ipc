@@ -127,8 +127,8 @@ sptr<IRemoteBroker> BrokerRegistration::NewInstance(const std::u16string &descri
 {
     std::lock_guard<std::mutex> lockGuard(creatorMutex_);
     if (isUnloading) {
-        ZLOGE(LABEL, "BrokerRegistration is Unloading");
-        return false;
+        ZLOGE(LABEL, "BrokerRegistration is Unloading, can not create remoteObject");
+        return nullptr;
     }
     sptr<IRemoteBroker> broker;
     if (object != nullptr) {

@@ -247,7 +247,6 @@ int OH_IPCParcel_WriteString(OHIPCParcel *parcel, const char *str)
 const char* OH_IPCParcel_ReadString(const OHIPCParcel *parcel)
 {
     if (!IsIPCParcelValid(parcel, __func__)) {
-        ZLOGE(LOG_LABEL, "invalid param");
         return nullptr;
     }
 
@@ -272,7 +271,6 @@ int OH_IPCParcel_WriteBuffer(OHIPCParcel *parcel, const uint8_t *buffer, int32_t
 const uint8_t* OH_IPCParcel_ReadBuffer(const OHIPCParcel *parcel, int32_t len)
 {
     if (!IsIPCParcelValid(parcel, __func__)) {
-        ZLOGE(LOG_LABEL, "invalid param");
         return nullptr;
     }
     int readableBytes = static_cast<int>(parcel->msgParcel->GetReadableBytes());
@@ -301,7 +299,6 @@ template <typename T>
 static T* ReadIPCRemoteObject(const OHIPCParcel *parcel)
 {
     if (!IsIPCParcelValid(parcel, __func__)) {
-        ZLOGE(LOG_LABEL, "invalid param");
         return nullptr;
     }
     OHOS::sptr<OHOS::IRemoteObject> object = parcel->msgParcel->ReadRemoteObject();
