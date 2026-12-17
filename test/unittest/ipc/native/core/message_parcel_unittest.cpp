@@ -170,6 +170,7 @@ HWTEST_F(MessageParcelTest, WriteDBinderProxyTest002, TestSize.Level1)
     EXPECT_EQ(ret, false);
     current->proxyToSession_.erase(HANDLE_TEST);
     delete instance;
+    IPCProcessSkeleton::exitFlag_ = false;
 }
 
 /**
