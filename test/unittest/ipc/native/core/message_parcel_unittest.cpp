@@ -145,6 +145,7 @@ HWTEST_F(MessageParcelTest, WriteDBinderProxyTest001, TestSize.Level1)
     auto ret = parcel.WriteDBinderProxy(object, HANDLE_TEST, STUBINDEX_TEST);
     EXPECT_EQ(ret, false);
     delete instance;
+    IPCProcessSkeleton::exitFlag_ = false;
 }
 
 /**
@@ -169,6 +170,7 @@ HWTEST_F(MessageParcelTest, WriteDBinderProxyTest002, TestSize.Level1)
     EXPECT_EQ(ret, false);
     current->proxyToSession_.erase(HANDLE_TEST);
     delete instance;
+    IPCProcessSkeleton::exitFlag_ = false;
 }
 
 /**
