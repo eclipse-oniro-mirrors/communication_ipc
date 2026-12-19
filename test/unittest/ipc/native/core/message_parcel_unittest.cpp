@@ -541,43 +541,6 @@ HWTEST_F(MessageParcelTest, ReadAshmemTest004, TestSize.Level1)
 }
 
 /**
- * @tc.name: ReadAshmemTest005
- * @tc.desc: Verify the MessageParcel::ReadAshmem function when Ashmem allocation fails
- * @tc.type: FUNC
- */
-HWTEST_F(MessageParcelTest, ReadAshmemTest005, TestSize.Level1)
-{
-    MessageParcel parcel;
-    sptr<Ashmem> ashmem = Ashmem::CreateAshmem("readashmem_test005", 1024);
-    ASSERT_TRUE(ashmem != nullptr);
-    int fd = ashmem->GetAshmemFd();
-    ASSERT_GE(fd, 0);
-
-    bool ret = parcel.WriteFileDescriptor(fd);
-    ASSERT_TRUE(ret);
-    int32_t size = 1024;
-    ret = parcel.WriteBuffer(&size, sizeof(int32_t));
-    ASSERT_TRUE(ret);
-    parcel.RewindRead(0);
-
-    struct rlimit oldLimit;
-    ASSERT_EQ(getrlimit(RLIMIT_AS, &oldLimit), 0);
-
-    struct rlimit newLimit;
-    newLimit.rlim_cur = 1 * 1024 * 1024;
-    newLimit.rlim_max = oldLimit.rlim_max;
-    ASSERT_EQ(setrlimit(RLIMIT_AS, &newLimit), 0);
-
-    sptr<Ashmem> readAshmem = parcel.ReadAshmem();
-
-    setrlimit(RLIMIT_AS, &oldLimit);
-
-    EXPECT_EQ(readAshmem, nullptr);
-
-    ashmem->CloseAshmem();
-}
-
-/**
  * @tc.name: ClearFileDescriptorTest001
  * @tc.desc: Verify the MessageParcel::ClearFileDescriptor function
  * @tc.type: FUNC

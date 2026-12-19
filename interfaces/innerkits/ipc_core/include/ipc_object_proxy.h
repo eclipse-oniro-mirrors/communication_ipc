@@ -395,6 +395,7 @@ private:
 
     std::string GetDescriptor(MessageParcel &data);
     std::string GetRemoteDescriptor();
+    void IncRefToRemoteIfNeeded();
 #ifdef ENABLE_IPC_TRACE
     void StartLifeCycleTrace();
     std::string GenLifeCycleTraceInfo() const;

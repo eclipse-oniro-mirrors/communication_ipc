@@ -17,7 +17,6 @@ import("../config.gni")
 
 SUBSYSTEM_DIR = "../"
 IPC_CORE_ROOT = "$SUBSYSTEM_DIR/ipc/native"
-DSOFTBUS_INTERFACES_PATH = "$SUBSYSTEM_DIR/dl_deps"
 
 config("ipc_util_config") {
   # header file path
@@ -41,6 +40,46 @@ config("ipc_util_config") {
   }
 }
 
+# ============================================================================
+# Auto-prepare softbus headers at build time (NO exec_script)
+# ============================================================================
+# Strategy:
+# 1. Use action to prepare headers during compilation (not GN parsing)
+# 2. Script auto-detects softbus existence and handles both scenarios:
+#    - System component: sync latest headers + generate wrapper
+#    - Chip component: use fallback headers
+# 3. Fixed include_dirs configuration (no conditional logic)
+# ============================================================================
+
+action("prepare_softbus_headers") {
+  script = "//foundation/communication/ipc/tools/prepare_softbus_headers.py"
+
+  outputs = [
+    "$target_gen_dir/softbus_headers/dsoftbus_interface.h",
+    "$target_gen_dir/softbus_headers/kits/transport/socket.h",
+    "$target_gen_dir/softbus_headers/kits/transport/trans_type.h",
+    "$target_gen_dir/softbus_headers/kits/bus_center/softbus_bus_center.h",
+    "$target_gen_dir/softbus_headers/kits/common/softbus_common.h",
+    "$target_gen_dir/softbus_headers/kits/common/softbus_error_code.h",
+    "$target_gen_dir/softbus_headers/inner_kits/transport/inner_socket.h",
+  ]
+
+  args = [
+    "--softbus-dir=//foundation/communication/dsoftbus/interfaces",
+    "--fallback-dir=//foundation/communication/ipc/dl_deps",
+    "--output-dir=//foundation/communication/ipc/config/softbus_headers",
+    "--gen-dir=$target_gen_dir/softbus_headers",
+  ]
+}
+
+# Fixed configuration - always use the same output directory
 config("dsoftbus_header_deps_config") {
-  include_dirs = [ "$DSOFTBUS_INTERFACES_PATH" ]
+  include_dirs = [
+    get_label_info("//foundation/communication/ipc/config:prepare_softbus_headers", "target_gen_dir") + "/softbus_headers",
+  ]
+}
+
+# Dependency group - ensures headers are prepared before IPC compilation
+group("ipc_dsoftbus_deps") {
+  deps = [ ":prepare_softbus_headers" ]
 }

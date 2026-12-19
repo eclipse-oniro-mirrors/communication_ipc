@@ -33,6 +33,8 @@ namespace OHOS {
 extern "C" uintptr_t DFX_SetCrashObj(uint8_t type, uintptr_t addr);
 extern "C" void DFX_ResetCrashObj(uintptr_t crashObj);
 
+extern "C" void DFX_SetBinderCallerPid(int callerPid) __attribute__((weak));
+
 struct CrashObjDumper {
 public:
     explicit CrashObjDumper(const char *str)
@@ -157,9 +159,9 @@ public:
     uint32_t GetStrongRefCountForStub(uint32_t handle);
 
     bool IsSendRequesting();
-#ifndef __linux__
+
     bool GetDetailedErrorInfo(uint32_t &errorCode, std::string &errorDesc);
-#endif
+
 #ifndef CONFIG_IPC_SINGLE
     sptr<IRemoteObject> GetSAMgrObject() override;
 #endif

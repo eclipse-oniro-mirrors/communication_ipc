@@ -1401,6 +1401,7 @@ int32_t DBinderService::NoticeServiceDieInner(const std::u16string &serviceName,
     if (serviceName.empty() || IsDeviceIdIllegal(deviceID)) {
         DBINDER_LOGE(LOG_LABEL, "service name length:%{public}zu, deviceID length:%{public}zu",
             serviceName.length(), deviceID.length());
+            DfxReportFailEvent(DbinderErrorCode::RPC_DRIVER, RADAR_ERR_INVALID_DATA, __FUNCTION__);
         return DBINDER_SERVICE_INVALID_DATA_ERR;
     }
 
@@ -1411,12 +1412,15 @@ int32_t DBinderService::NoticeServiceDieInner(const std::u16string &serviceName,
 
 int32_t DBinderService::NoticeServiceDie(const std::u16string &serviceName, const std::string &deviceID)
 {
-    if (IsDeviceIdIllegal(deviceID)) {
+    if (serviceName.empty() || IsDeviceIdIllegal(deviceID)) {
+        DBINDER_LOGE(LOG_LABEL, "service name length:%{public}zu, deviceID length:%{public}zu",
+            serviceName.length(), deviceID.length());
         DfxReportFailEvent(DbinderErrorCode::RPC_DRIVER, RADAR_ERR_INVALID_DATA, __FUNCTION__);
-    } else {
-        DfxReportDeviceEvent(DbinderErrorCode::RPC_DRIVER, DbinderErrorCode::RPC_RESULT_IDLE,
-            DBinderService::ConvertToSecureDeviceID(deviceID).c_str(), __FUNCTION__);
+        return DBINDER_SERVICE_INVALID_DATA_ERR;
     }
+
+    DfxReportDeviceEvent(DbinderErrorCode::RPC_DRIVER, DbinderErrorCode::RPC_RESULT_IDLE,
+        DBinderService::ConvertToSecureDeviceID(deviceID).c_str(), __FUNCTION__);
     std::lock_guard<std::mutex> lockGuard(deathNotificationMutex_);
     return NoticeServiceDieInner(serviceName, deviceID);
 }

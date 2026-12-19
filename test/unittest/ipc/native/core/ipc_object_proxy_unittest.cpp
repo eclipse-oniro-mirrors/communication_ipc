@@ -535,7 +535,6 @@ HWTEST_F(IPCObjectProxyTest, AddRefreshRecipientTest001, TestSize.Level1)
     bool ret = object.AddRefreshRecipient(nullptr);
     ASSERT_EQ(ret, false);
 }
-
 /**
  * @tc.name: AddRefreshRecipientTest002
  * @tc.desc: Verify the IPCObjectProxy::AddRefreshRecipient function when IsObjectDead return true
@@ -550,7 +549,6 @@ HWTEST_F(IPCObjectProxyTest, AddRefreshRecipientTest002, TestSize.Level1)
     object.SetObjectDied(false);
     ASSERT_EQ(ret, false);
 }
-
 /**
  * @tc.name: AddRefreshRecipientTest003
  * @tc.desc: Verify the IPCObjectProxy::AddRefreshRecipient function when IsObjectDead return true
@@ -563,7 +561,6 @@ HWTEST_F(IPCObjectProxyTest, AddRefreshRecipientTest003, TestSize.Level1)
     ASSERT_NE(recipient1, nullptr);
     EXPECT_FALSE(object.AddRefreshRecipient(recipient1));
 }
-
 /**
  * @tc.name: AddRefreshRecipientTest004
  * @tc.desc: Verify the IPCObjectProxy::AddRefreshRecipient function when recipients_.size() > 1
@@ -586,7 +583,6 @@ HWTEST_F(IPCObjectProxyTest, AddRefreshRecipientTest004, TestSize.Level1)
     ASSERT_NE(recipient2, nullptr);
     EXPECT_TRUE(object.AddRefreshRecipient(recipient2));
 }
-
 /**
  * @tc.name: AddRefreshRecipientTest005
  * @tc.desc: Verify the IPCObjectProxy::AddRefreshRecipient function when handle_ >= DBINDER_HANDLE_BASE
@@ -624,7 +620,6 @@ HWTEST_F(IPCObjectProxyTest, AddRefreshRecipientTest006, TestSize.Level1)
     ret = object.AddRefreshRecipient(refresh.GetRefPtr());
     ASSERT_EQ(ret, true);
 }
-
 /**
  * @tc.name: AddRefreshRecipientTest007
  * @tc.desc: Verify the IPCObjectProxy::AddRefreshRecipient function when SetObjectDied return true
@@ -678,7 +673,6 @@ HWTEST_F(IPCObjectProxyTest, RemoveRefreshRecipientTest001, TestSize.Level1)
     bool ret = object.RemoveRefreshRecipient(nullptr);
     ASSERT_FALSE(ret);
 }
-
 /**
  * @tc.name: RemoveRefreshRecipientTest002
  * @tc.desc: Verify the IPCObjectProxy::RemoveRefreshRecipient function when IsObjectDead return true
@@ -693,7 +687,6 @@ HWTEST_F(IPCObjectProxyTest, RemoveRefreshRecipientTest002, TestSize.Level1)
     object.SetObjectDied(false);
     ASSERT_FALSE(ret);
 }
-
 /**
  * @tc.name: RemoveRefreshRecipientTest003
  * @tc.desc: Verify the IPCObjectProxy::RemoveRefreshRecipient function when handle_ >= DBINDER_HANDLE_BASE
@@ -711,7 +704,6 @@ HWTEST_F(IPCObjectProxyTest, RemoveRefreshRecipientTest003, TestSize.Level1)
     object.AddRefreshRecipient(refresh.GetRefPtr());
     ret = object.RemoveRefreshRecipient(refresh.GetRefPtr());
     object.handle_ = tmp;
-
     ASSERT_TRUE(ret);
 }
 
@@ -839,7 +831,6 @@ HWTEST_F(IPCObjectProxyTest, UnRegisterBinderRefreshRecipientTest001, TestSize.L
     IPCObjectProxy object(1);
     EXPECT_FALSE(object.UnRegisterBinderRefreshRecipient());
 }
-
 /**
  * @tc.name: UnRegisterBinderRefreshRecipientTest002
  * @tc.desc: Verify the IPCObjectProxy::UnRegisterBinderRefreshRecipient function
@@ -856,7 +847,6 @@ HWTEST_F(IPCObjectProxyTest, UnRegisterBinderRefreshRecipientTest002, TestSize.L
     EXPECT_FALSE(object.UnRegisterBinderRefreshRecipient());
     delete invoker;
 }
-
 /**
  * @tc.name: UnRegisterBinderRefreshRecipientTest003
  * @tc.desc: Verify the IPCObjectProxy::UnRegisterBinderRefreshRecipient function
@@ -873,7 +863,6 @@ HWTEST_F(IPCObjectProxyTest, UnRegisterBinderRefreshRecipientTest003, TestSize.L
     EXPECT_TRUE(object.UnRegisterBinderRefreshRecipient());
     delete invoker;
 }
-
 /**
  * @tc.name: RefreshRecipientAddrInfoTest001
  * @tc.desc: Verify the IPCObjectProxy::RefreshRecipientAddrInfo function
@@ -888,7 +877,6 @@ HWTEST_F(IPCObjectProxyTest, RefreshRecipientAddrInfoTest001, TestSize.Level1)
     IPCObjectProxy::RefreshRecipientAddrInfo info(nullRecipient);
     EXPECT_EQ(info.recipient_, nullptr);
 }
-
 /**
  * @tc.name: RefreshRecipientAddrInfoTest002
  * @tc.desc: Verify the IPCObjectProxy::RefreshRecipientAddrInfo function
@@ -903,7 +891,6 @@ HWTEST_F(IPCObjectProxyTest, RefreshRecipientAddrInfoTest002, TestSize.Level1)
     IPCObjectProxy::RefreshRecipientAddrInfo info(recipient);
     EXPECT_NE(info.recipient_, nullptr);
 }
-
 /**
  * @tc.name: RefreshRecipientAddrIsDlclosedTest001
  * @tc.desc: Verify the IPCObjectProxy::RefreshRecipientAddrInfo function

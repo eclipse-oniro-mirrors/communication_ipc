@@ -112,7 +112,10 @@ ohos_shared_library("ipc_single") {
   configs = common_configs
   public_configs = common_public_configs
 
-  deps = [ "$IPC_CORE_ROOT/src/core:ipc_common" ]
+  deps = [
+    "$IPC_CORE_ROOT/src/core:ipc_common",
+    "$SUBSYSTEM_DIR/config:ipc_dsoftbus_deps",
+  ]
 
   public_external_deps = [ "c_utils:utils" ]
 

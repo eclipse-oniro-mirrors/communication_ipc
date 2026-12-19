@@ -18,11 +18,8 @@ SUBSYSTEM_DIR = "//foundation/communication/ipc"
 
 config("ipc_all_deps_config") {
   include_dirs = [ "$SUBSYSTEM_DIR/interfaces/innerkits/ipc_core/include" ]
-  if (current_os == "ohos") {
-    defines = [ "OHOS_PLATFORM" ]
-  }
   if (ipc_feature_calling_user_info_enabled) {
-    defines += [ "CALLING_USER_INFO_ENABLED" ]
+    defines = [ "CALLING_USER_INFO_ENABLED" ]
   }
 }
 
