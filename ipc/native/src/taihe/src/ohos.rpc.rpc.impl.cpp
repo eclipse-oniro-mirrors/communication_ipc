@@ -450,7 +450,6 @@ void AshmemImpl::MapReadWriteAshmem()
     CHECK_NATIVE_OBJECT(ashmem_, OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     if (!ashmem_->MapReadAndWriteAshmem()) {
         ZLOGE(LOG_LABEL, "map read and write ashmem failed");
-        RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     }
 }
 
@@ -471,7 +470,6 @@ void AshmemImpl::MapReadonlyAshmem()
     CHECK_NATIVE_OBJECT(ashmem_, OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     if (!ashmem_->MapReadOnlyAshmem()) {
         ZLOGE(LOG_LABEL, "map readonly ashmem failed");
-        RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     }
 }
 
@@ -484,7 +482,6 @@ void AshmemImpl::MapTypedAshmem(int32_t mapType)
     }
     if (!ashmem_->MapAshmem(mapType)) {
         ZLOGE(LOG_LABEL, "map ashmem failed");
-        RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
     }
 }
 
