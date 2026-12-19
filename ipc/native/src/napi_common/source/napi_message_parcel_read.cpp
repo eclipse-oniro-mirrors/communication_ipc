@@ -726,8 +726,8 @@ napi_value NAPI_MessageParcel::JS_readSequenceableArray(napi_env env, napi_callb
     NAPI_ASSERT(env, napiParcel != nullptr, "napiParcel is null");
 
     int32_t arrayLength = napiParcel->nativeParcel_->ReadInt32();
-    // checking here is not accurate, but we can defend some extreme attacking case.
-    CHECK_READ_LENGTH(env, (size_t)arrayLength, BYTE_SIZE_8, napiParcel);
+    // Each element has a 4-byte int32_t prefix before its unmarshalled payload.
+    CHECK_READ_LENGTH(env, (size_t)arrayLength, BYTE_SIZE_32, napiParcel);
 
     bool isArray = false;
     napi_is_array(env, argv[ARGV_INDEX_0], &isArray);
