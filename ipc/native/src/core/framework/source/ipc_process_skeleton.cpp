@@ -443,7 +443,7 @@ void IPCProcessSkeleton::BlockUntilThreadAvailable()
     numWaitingForThreads_++;
     constexpr int maxIPCThreadNum = 10;
     int32_t executing = numExecuting_.load(std::memory_order_relaxed);
-    if (numExecuting_ > maxIPCThreadNum) {
+    if (executing > maxIPCThreadNum) {
         ZLOGE(LOG_LABEL, "executingThreadNum is %{public}d", executing);
     }
     if (threadPool_ == nullptr) {
