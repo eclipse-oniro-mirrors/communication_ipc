@@ -60,7 +60,9 @@ static const uint64_t HITRACE_TAG_RPC = (1ULL << 46); // RPC and IPC tag.
 static std::atomic<int32_t> bytraceId = 1000;
 static NapiError napiErr;
 
-static constexpr int32_t JS_CALLBACK_TIMEOUT = 10;
+static constexpr int32_t JS_CALLBACK_TIMEOUT = 30;
+
+static constexpr int32_t EXE_IPC_THREAD_LIMIT = 10;
 
 static bool IsValidParamWithNotify(napi_value value, CallbackParam *param, const char *errDesc,
     bool notifyFlag = true)
@@ -1001,7 +1003,7 @@ int NAPIRemoteObject::OnJsRemoteRequest(CallbackParam *jsParam)
     ZLOGD(LOG_LABEL, "start nv queue work loop. desc:%{public}s time:%{public}" PRIu64,
         desc_.c_str(), curTime);
 
-    std::string descriptor = desc_ + "-" + std::to_string(jsParam->code) + "-" + std::to_string(gettid());
+    std::string descriptor = desc_ + "_" + std::to_string(jsParam->code) + "_" + std::to_string(gettid());
     auto task = [jsParam, &descriptor]() {
         OnJsRemoteRequestCallBack(jsParam, descriptor);
     };
@@ -1011,11 +1013,16 @@ int NAPIRemoteObject::OnJsRemoteRequest(CallbackParam *jsParam)
         return ERR_SEND_EVENT;
     }
 
-    int timerId = HiviewDFX::XCollie::GetInstance().SetTimer(descriptor, JS_CALLBACK_TIMEOUT, nullptr, nullptr,
-        HiviewDFX::XCOLLIE_FLAG_LOG);
+    int timerId = -1;
+    if (IPCProcessSkeleton::GetExecutingThreadNum() > EXE_IPC_THREAD_LIMIT) {
+        timerId = HiviewDFX::XCollie::GetInstance().SetTimer(descriptor, JS_CALLBACK_TIMEOUT, nullptr, nullptr,
+            HiviewDFX::XCOLLIE_FLAG_LOG);
+    }
     std::unique_lock<std::mutex> lock(jsParam->lockInfo->mutex);
     jsParam->lockInfo->condition.wait(lock, [&jsParam] { return jsParam->lockInfo->ready; });
-    HiviewDFX::XCollie::GetInstance().CancelTimer(timerId);
+    if (timerId > 0) {
+        HiviewDFX::XCollie::GetInstance().CancelTimer(timerId);
+    }
     return jsParam->result;
 }
 
