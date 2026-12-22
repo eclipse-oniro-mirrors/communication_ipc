@@ -90,7 +90,6 @@ public:
 
     static IPCProcessSkeleton *GetCurrent();
     static std::string ConvertToSecureString(const std::string &str);
-    static int32_t GetExecutingThreadNum();
     static inline const char *GetIPCRuntimeInfo()
     {
 #ifndef CONFIG_IPC_SINGLE
@@ -123,6 +122,7 @@ public:
     void BlockUntilThreadAvailable();
     void LockForNumExecuting();
     void UnlockForNumExecuting();
+    int32_t GetExecutingThreadNum();
 
 #ifndef CONFIG_IPC_SINGLE
     bool AttachRawData(int32_t socketId, uint64_t seqNumber, std::shared_ptr<InvokerRawData> rawData);
@@ -246,7 +246,7 @@ private:
     // for DFX
     std::mutex mutex_;
     std::condition_variable cv_;
-    static std::atomic<int32_t> numExecuting_;
+    std::atomic<int32_t> numExecuting_ = 0;
     int numWaitingForThreads_ = 0;
     uint64_t numExecutingFullLastTime_ = 0;
 

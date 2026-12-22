@@ -57,7 +57,6 @@ std::mutex IPCProcessSkeleton::procMutex_;
 IPCProcessSkeleton *IPCProcessSkeleton::instance_ = nullptr;
 IPCProcessSkeleton::DestroyInstance IPCProcessSkeleton::destroyInstance_;
 std::atomic<bool> IPCProcessSkeleton::exitFlag_ = false;
-std::atomic<int32_t> IPCProcessSkeleton::numExecuting_ = 0;
 static constexpr int32_t INT_MIDMAX = INT_MAX / 2;
 
 // LCOV_EXCL_START
@@ -129,7 +128,7 @@ std::string IPCProcessSkeleton::ConvertToSecureString(const std::string &str)
     return str.substr(0, ENCRYPT_LENGTH) + "****" + str.substr(len - ENCRYPT_LENGTH);
 }
 
-int IPCProcessSkeleton::GetExecutingThreadNum()
+int32_t IPCProcessSkeleton::GetExecutingThreadNum()
 {
     return numExecuting_.load(std::memory_order_relaxed);
 }

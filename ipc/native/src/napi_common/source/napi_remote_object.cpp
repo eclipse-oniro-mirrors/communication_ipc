@@ -1014,7 +1014,7 @@ int NAPIRemoteObject::OnJsRemoteRequest(CallbackParam *jsParam)
     }
 
     int timerId = -1;
-    if (IPCProcessSkeleton::GetExecutingThreadNum() > EXE_IPC_THREAD_LIMIT) {
+    if (IPCProcessSkeleton::GetCurrent()->GetExecutingThreadNum() > EXE_IPC_THREAD_LIMIT) {
         timerId = HiviewDFX::XCollie::GetInstance().SetTimer(descriptor, JS_CALLBACK_TIMEOUT, nullptr, nullptr,
             HiviewDFX::XCOLLIE_FLAG_LOG);
     }
