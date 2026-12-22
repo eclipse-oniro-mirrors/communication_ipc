@@ -128,6 +128,11 @@ std::string IPCProcessSkeleton::ConvertToSecureString(const std::string &str)
     return str.substr(0, ENCRYPT_LENGTH) + "****" + str.substr(len - ENCRYPT_LENGTH);
 }
 
+int32_t IPCProcessSkeleton::GetExecutingThreadNum()
+{
+    return numExecuting_.load(std::memory_order_relaxed);
+}
+
 #ifndef CONFIG_IPC_SINGLE
 void IPCProcessSkeleton::ClearDataResource()
 {
@@ -436,13 +441,14 @@ void IPCProcessSkeleton::BlockUntilThreadAvailable()
     std::unique_lock<std::mutex> lock(mutex_);
     numWaitingForThreads_++;
     constexpr int maxIPCThreadNum = 10;
-    if (numExecuting_ > maxIPCThreadNum) {
-        ZLOGE(LOG_LABEL, "numExecuting_++ is %{public}d", numExecuting_);
+    int32_t executing = numExecuting_.load(std::memory_order_relaxed);
+    if (executing > maxIPCThreadNum) {
+        ZLOGE(LOG_LABEL, "executingThreadNum is %{public}d", executing);
     }
     if (threadPool_ == nullptr) {
         return;
     }
-    while (numExecuting_ >= threadPool_->GetMaxThreadNum()) {
+    while (numExecuting_.load(std::memory_order_relaxed) >= threadPool_->GetMaxThreadNum()) {
         cv_.wait(lock);
     }
     numWaitingForThreads_--;
@@ -453,11 +459,11 @@ void IPCProcessSkeleton::LockForNumExecuting()
 {
     CHECK_INSTANCE_EXIT(exitFlag_);
     std::lock_guard<std::mutex> lockGuard(mutex_);
-    numExecuting_++;
+    int32_t executing = numExecuting_.fetch_add(1, std::memory_order_relaxed) + 1;
     if (threadPool_ == nullptr) {
         return;
     }
-    if (numExecuting_ == threadPool_->GetMaxThreadNum()) {
+    if (executing == threadPool_->GetMaxThreadNum()) {
         uint64_t curTime = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count());
         numExecutingFullLastTime_ = curTime;
@@ -473,7 +479,7 @@ void IPCProcessSkeleton::UnlockForNumExecuting()
     if (threadPool_ == nullptr) {
         return;
     }
-    if (numExecuting_ == threadPool_->GetMaxThreadNum()) {
+    if (numExecuting_.load(std::memory_order_relaxed) == threadPool_->GetMaxThreadNum()) {
         uint64_t curTime = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count());
         uint64_t intervalTime = curTime - numExecutingFullLastTime_;
@@ -483,7 +489,7 @@ void IPCProcessSkeleton::UnlockForNumExecuting()
         numExecutingFullLastTime_ = 0;
     }
 
-    numExecuting_--;
+    numExecuting_.fetch_sub(1, std::memory_order_relaxed);
     if (numWaitingForThreads_ > 0) {
         cv_.notify_all();
     }
