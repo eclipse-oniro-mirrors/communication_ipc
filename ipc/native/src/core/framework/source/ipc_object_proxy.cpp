@@ -446,11 +446,6 @@ void IPCObjectProxy::WaitForInit(const void *dbinderData)
         }
 #endif
     }
-    IncRefToRemoteIfNeeded();
-}
-
-void IPCObjectProxy::IncRefToRemoteIfNeeded()
-{
 #ifndef CONFIG_IPC_SINGLE
     if (proto_ == IRemoteObject::IF_PROT_DATABUS) {
         if (IncRefToRemote() != ERR_NONE) {
