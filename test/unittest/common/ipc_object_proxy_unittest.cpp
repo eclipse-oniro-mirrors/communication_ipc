@@ -1629,7 +1629,7 @@ HWTEST_F(IPCObjectProxyTest, GetDBinderNegotiationDataTest006, TestSize.Level1)
     ASSERT_EQ(ret, ERR_INVALID_DATA);
 }
 
-#ifdef OHOS_PLATFORM
+#ifndef EMULATOR_PLATFORM
 /**
  * @tc.name: CanPromoteTest001
  * @tc.desc: Verify the IPCObjectProxy::CanPromote function
