@@ -1695,6 +1695,10 @@ napi_value NAPI_MessageSequence::JS_WriteAshmem(napi_env env, napi_callback_info
         return napiErr.ThrowError(env, errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR);
     }
     sptr<Ashmem> nativeAshmem = napiAshmem->GetAshmem();
+    if (nativeAshmem == nullptr) {
+        ZLOGE(LOG_LABEL, "nativeAshmem is null");
+        return napiErr.ThrowError(env, errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR);
+    }
     NAPI_MessageSequence *napiSequence = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiSequence);
     if (napiSequence == nullptr) {

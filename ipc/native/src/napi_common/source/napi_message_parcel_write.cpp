@@ -1288,6 +1288,7 @@ napi_value NAPI_MessageParcel::JS_WriteAshmem(napi_env env, napi_callback_info i
     napi_unwrap(env, argv[ARGV_INDEX_0], reinterpret_cast<void **>(&napiAshmem));
     NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
     sptr<Ashmem> nativeAshmem = napiAshmem->GetAshmem();
+    NAPI_ASSERT_BASE(env, nativeAshmem != nullptr, "nativeAshmem is null", nullptr);
     NAPI_MessageParcel *napiParcel = nullptr;
     napi_unwrap(env, thisVar, reinterpret_cast<void **>(&napiParcel));
     NAPI_ASSERT(env, napiParcel != nullptr, "napiParcel is null");
