@@ -50,7 +50,7 @@ napi_value NAPIAshmem::CloseAshmem(napi_env env, napi_callback_info info)
     napi_get_cb_info(env, info, nullptr, nullptr, &thisVar, nullptr);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
     napiAshmem->GetAshmem()->CloseAshmem();
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -116,7 +116,7 @@ napi_value NAPIAshmem::CreateAshmemFromExisting(napi_env env, napi_callback_info
     NAPI_ASSERT(env, isAshmem == true, "parameter is not instanceof Ashmem");
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, argv[ARGV_INDEX_0], (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
     int32_t fd = napiAshmem->GetAshmem()->GetAshmemFd();
     uint32_t size = (uint32_t)(napiAshmem->GetAshmem()->GetAshmemSize());
     NAPI_ASSERT(env,  (fd > 0) && (size > 0), "fd <= 0 or  size <= 0");
@@ -236,7 +236,7 @@ napi_value NAPIAshmem::GetAshmemFromExisting(napi_env env, napi_callback_info in
     }
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, argv[ARGV_INDEX_0], (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowParamError(env, "Parameter error: Param[0] is an invalid Ashmem object."
             " The native object is null");
@@ -287,7 +287,7 @@ napi_value NAPIAshmem::GetAshmemSize(napi_env env, napi_callback_info info)
     napi_get_cb_info(env, info, nullptr, nullptr, &thisVar, nullptr);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
     uint32_t ashmemSize = (uint32_t)(napiAshmem->GetAshmem()->GetAshmemSize());
     napi_value napiValue;
     napi_create_uint32(env, ashmemSize, &napiValue);
@@ -309,7 +309,7 @@ napi_value NAPIAshmem::MapAshmem(napi_env env, napi_callback_info info)
     NAPI_ASSERT(env, mapType <= MMAP_PROT_MAX, "napiAshmem mapType error");
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
     bool result = napiAshmem->GetAshmem()->MapAshmem(mapType);
     napi_value napiValue = nullptr;
     NAPI_CALL(env, napi_get_boolean(env, result, &napiValue));
@@ -342,7 +342,7 @@ napi_value NAPIAshmem::MapTypedAshmem(napi_env env, napi_callback_info info)
     }
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::OS_MMAP_ERROR);
     }
@@ -360,7 +360,7 @@ napi_value NAPIAshmem::MapReadAndWriteAshmem(napi_env env, napi_callback_info in
     napi_get_cb_info(env, info, nullptr, nullptr, &thisVar, nullptr);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
     bool result = napiAshmem->GetAshmem()->MapReadAndWriteAshmem();
     napi_value napiValue = nullptr;
     NAPI_CALL(env, napi_get_boolean(env, result, &napiValue));
@@ -373,7 +373,7 @@ napi_value NAPIAshmem::MapReadWriteAshmem(napi_env env, napi_callback_info info)
     napi_get_cb_info(env, info, nullptr, nullptr, &thisVar, nullptr);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::OS_MMAP_ERROR);
     }
@@ -391,7 +391,7 @@ napi_value NAPIAshmem::MapReadOnlyAshmem(napi_env env, napi_callback_info info)
     napi_get_cb_info(env, info, nullptr, nullptr, &thisVar, nullptr);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
     bool result = napiAshmem->GetAshmem()->MapReadOnlyAshmem();
     napi_value napiValue = nullptr;
     NAPI_CALL(env, napi_get_boolean(env, result, &napiValue));
@@ -404,7 +404,7 @@ napi_value NAPIAshmem::MapReadonlyAshmem(napi_env env, napi_callback_info info)
     napi_get_cb_info(env, info, nullptr, nullptr, &thisVar, nullptr);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::OS_MMAP_ERROR);
     }
@@ -434,7 +434,7 @@ napi_value NAPIAshmem::ReadFromAshmem(napi_env env, napi_callback_info info)
     napi_get_value_int64(env, argv[ARGV_INDEX_1], &offset);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
 
     uint32_t ashmemSize = (uint32_t)napiAshmem->GetAshmem()->GetAshmemSize();
     if (size < 0 || size > static_cast<int64_t>(std::numeric_limits<int32_t>::max() / BYTE_SIZE_32) ||
@@ -498,7 +498,7 @@ napi_value NAPIAshmem::ReadAshmem(napi_env env, napi_callback_info info)
     napi_get_value_int64(env, argv[ARGV_INDEX_1], &offset);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::READ_FROM_ASHMEM_ERROR);
     }
@@ -559,7 +559,7 @@ napi_value NAPIAshmem::SetProtection(napi_env env, napi_callback_info info)
     napi_get_value_uint32(env, argv[ARGV_INDEX_0], &protectionType);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
     bool result = napiAshmem->GetAshmem()->SetProtection(protectionType);
     napi_value napiValue = nullptr;
     NAPI_CALL(env, napi_get_boolean(env, result, &napiValue));
@@ -589,7 +589,7 @@ napi_value NAPIAshmem::SetProtectionType(napi_env env, napi_callback_info info)
     napi_get_value_uint32(env, argv[ARGV_INDEX_0], &protectionType);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::OS_IOCTL_ERROR);
     }
@@ -605,7 +605,7 @@ napi_value NAPIAshmem::UnmapAshmem(napi_env env, napi_callback_info info)
     napi_get_cb_info(env, info, nullptr, nullptr, &thisVar, nullptr);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
     napiAshmem->GetAshmem()->UnmapAshmem();
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -651,7 +651,7 @@ napi_value NAPIAshmem::WriteToAshmem(napi_env env, napi_callback_info info)
     napi_get_value_int64(env, argv[ARGV_INDEX_2], &offset);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    NAPI_ASSERT(env, napiAshmem != nullptr, "napiAshmem is null");
+    NAPI_ASSERT(env, napiAshmem != nullptr && napiAshmem->GetAshmem() != nullptr, "napiAshmem is null");
 
     // need check size offset and capacity
     napi_value napiValue = nullptr;
@@ -706,7 +706,7 @@ napi_value NAPIAshmem::WriteAshmem(napi_env env, napi_callback_info info)
     napi_get_value_int64(env, argv[ARGV_INDEX_2], &offset);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::WRITE_TO_ASHMEM_ERROR);
     }
@@ -814,7 +814,7 @@ napi_value NAPIAshmem::WriteDataToAshmem(napi_env env, napi_callback_info info)
     napi_get_value_int64(env, argv[ARGV_INDEX_2], &offset);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::WRITE_TO_ASHMEM_ERROR);
     }
@@ -877,7 +877,7 @@ napi_value NAPIAshmem::ReadDataFromAshmem(napi_env env, napi_callback_info info)
     napi_get_value_int64(env, argv[ARGV_INDEX_1], &offset);
     NAPIAshmem *napiAshmem = nullptr;
     napi_unwrap(env, thisVar, (void **)&napiAshmem);
-    if (napiAshmem == nullptr) {
+    if (napiAshmem == nullptr || napiAshmem->GetAshmem() == nullptr) {
         ZLOGE(LOG_LABEL, "napiAshmem is null");
         return napiErr.ThrowError(env, OHOS::errorDesc::READ_FROM_ASHMEM_ERROR);
     }
