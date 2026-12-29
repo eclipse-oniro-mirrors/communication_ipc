@@ -20,10 +20,18 @@
 #include <fuzzer/FuzzedDataProvider.h>
 #include "dbinder_service.h"
 #include "dbinder_service_stub.h"
+#include "dbinder_softbus_client.h"
 #include "string_ex.h"
 
 namespace OHOS {
     const static size_t MAX_STRING_PARAM_LEN = 100;
+
+    int32_t DBinderSoftbusClient::GetLocalNodeDeviceId(const std::string &pkgName, std::string &devId)
+    {
+        (void)pkgName;
+        devId.clear();
+        return SOFTBUS_CLIENT_GET_DEVICE_INFO_FAILED;
+    }
 
     void SendEntryToRemoteTest(FuzzedDataProvider &provider)
     {

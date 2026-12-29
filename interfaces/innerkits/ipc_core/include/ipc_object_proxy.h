@@ -242,7 +242,7 @@ public:
     int ClearDBinderServiceState();
 #endif
 
-#ifdef OHOS_PLATFORM
+#ifndef EMULATOR_PLATFORM
     bool CanPromote() override;
 #endif
 

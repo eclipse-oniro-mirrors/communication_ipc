@@ -20,6 +20,8 @@
 #include "stdexcept"
 
 #include <cinttypes>
+#include <condition_variable>
+#include <mutex>
 #include <unistd.h>
 
 #include "ashmem.h"
@@ -219,8 +221,6 @@ ANIRemoteObject::~ANIRemoteObject()
 int ANIRemoteObject::OnRemoteRequest(uint32_t code, OHOS::MessageParcel &data, OHOS::MessageParcel &reply,
     OHOS::MessageOption &option)
 {
-    auto [asyncCallback, future] =
-        ::taihe::make_async_pair<::taihe::expected<::ohos::rpc::rpc::RequestResult, ::taihe::error>>();
     auto jsData = taihe::make_holder<MessageSequenceImpl, ::ohos::rpc::rpc::MessageSequence>(&data);
     jsData->AddJsObjWeakRef(jsData);
     auto jsReply = taihe::make_holder<MessageSequenceImpl, ::ohos::rpc::rpc::MessageSequence>(&reply);
@@ -232,20 +232,24 @@ int ANIRemoteObject::OnRemoteRequest(uint32_t code, OHOS::MessageParcel &data, O
     if (res.holds_booleanValue()) {
         bool boolRes = res.get_booleanValue_ref();
         return boolRes ? OHOS::ERR_NONE : OHOS::ERR_UNKNOWN_TRANSACTION;
-    } else {
-        res.get_promiseValue_ref().on_complete(
-            [cb = std::move(asyncCallback), code, jsData = ::ohos::rpc::rpc::MessageSequence(jsData), jsReply =
-            ::ohos::rpc::rpc::MessageSequence(jsReply)](::taihe::expected<bool, ::taihe::error> expectedBool) {
-            if (expectedBool.has_value()) {
-                int32_t retVal = expectedBool.value() ? OHOS::ERR_NONE : OHOS::ERR_UNKNOWN_TRANSACTION;
-                ::ohos::rpc::rpc::RequestResult resRequestResult = { retVal, code, jsData, jsReply };
-                cb.complete(resRequestResult);
-            } else {
-                cb.complete(::taihe::unexpected<taihe::error>(expectedBool.error()));
-            }
-        });
-        return OHOS::ERR_NONE;
     }
+
+    std::mutex mutex;
+    std::condition_variable condition;
+    int32_t result = OHOS::ERR_TRANSACTION_FAILED;
+    bool completed = false;
+    res.get_promiseValue_ref().on_complete(
+        [&mutex, &condition, &completed, &result](::taihe::expected<bool, ::taihe::error> expectedBool) {
+            std::lock_guard<std::mutex> lock(mutex);
+            if (expectedBool.has_value()) {
+                result = expectedBool.value() ? OHOS::ERR_NONE : OHOS::ERR_UNKNOWN_TRANSACTION;
+            }
+            completed = true;
+            condition.notify_all();
+        });
+    std::unique_lock<std::mutex> lock(mutex);
+    condition.wait(lock, [&completed] { return completed; });
+    return result;
 }
 
 int ANIRemoteObject::GetObjectType() const
@@ -448,7 +452,9 @@ int64_t AshmemImpl::GetNativePtr()
 void AshmemImpl::MapReadWriteAshmem()
 {
     CHECK_NATIVE_OBJECT(ashmem_, OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
-    ashmem_->MapReadAndWriteAshmem();
+    if (!ashmem_->MapReadAndWriteAshmem()) {
+        ZLOGE(LOG_LABEL, "map read and write ashmem failed");
+    }
 }
 
 int32_t AshmemImpl::GetAshmemSize()
@@ -466,7 +472,9 @@ void AshmemImpl::SetProtectionType(int32_t protectionType)
 void AshmemImpl::MapReadonlyAshmem()
 {
     CHECK_NATIVE_OBJECT(ashmem_, OHOS::RpcTaiheErrorCode::TAIHE_OS_MMAP_ERROR);
-    ashmem_->MapReadOnlyAshmem();
+    if (!ashmem_->MapReadOnlyAshmem()) {
+        ZLOGE(LOG_LABEL, "map readonly ashmem failed");
+    }
 }
 
 void AshmemImpl::MapTypedAshmem(int32_t mapType)
@@ -476,7 +484,9 @@ void AshmemImpl::MapTypedAshmem(int32_t mapType)
         ZLOGE(LOG_LABEL, "napiAshmem mapType error");
         RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_CHECK_PARAM_ERROR);
     }
-    ashmem_->MapAshmem(mapType);
+    if (!ashmem_->MapAshmem(mapType)) {
+        ZLOGE(LOG_LABEL, "map ashmem failed");
+    }
 }
 
 void AshmemImpl::CloseAshmem()
@@ -1707,6 +1717,13 @@ void MessageSequenceImpl::ReadParcelableArray(::taihe::array_view<::ohos::rpc::r
 {
     CHECK_NATIVE_OBJECT(nativeParcel_, OHOS::RpcTaiheErrorCode::TAIHE_READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR);
     int32_t arrayLength = nativeParcel_->ReadInt32();
+    // Each element has a 4-byte int32_t flags prefix before its unmarshalled payload.
+    CHECK_READ_LENGTH(static_cast<size_t>(arrayLength), BYTE_SIZE_32, nativeParcel_);
+    if (arrayLength != static_cast<int32_t>(parcelableArray.size())) {
+        ZLOGE(LOG_LABEL, "arrayLength:%{public}d mismatch parcelableArray size:%{public}zu", arrayLength,
+            static_cast<size_t>(parcelableArray.size()));
+        RPC_TAIHE_ERROR(OHOS::RpcTaiheErrorCode::TAIHE_READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR);
+    }
     int32_t flags;
     for (uint32_t i = 0; i < static_cast<uint32_t>(arrayLength); i++) {
         flags = nativeParcel_->ReadInt32();

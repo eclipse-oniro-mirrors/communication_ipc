@@ -497,6 +497,35 @@ HWTEST_F(IPCObjectProxyTest, WaitForInitTest004, TestSize.Level1)
     object.WaitForInit();
     EXPECT_EQ(object.isRemoteDead_, false);
 }
+
+/**
+ * @tc.name: WaitForInitTest005
+ * @tc.desc: Verify the IPCObjectProxy::WaitForInit init failed path:
+ *           UpdateProto(dbinderData) fail, initState_ reset to NOT_INITIALIZED
+ * @tc.type: FUNC
+ */
+HWTEST_F(IPCObjectProxyTest, WaitForInitTest005, TestSize.Level1)
+{
+    IPCObjectProxy object(1);
+
+    object.isRemoteDead_ = false;
+    object.proto_ = IRemoteObject::IF_PROT_DATABUS;
+
+    IPCProcessSkeleton *current = IPCProcessSkeleton::GetCurrent();
+    ASSERT_TRUE(current != nullptr);
+    current->proxyToSession_.clear();
+    
+    // proto=DATABUS enters UpdateDatabusClientSession, empty target_name makes
+    // GetPidAndUidFromServiceName fail, so UpdateProto returns false
+    struct dbinder_negotiation_data negotiationData;
+    (void)memset_s(&negotiationData, sizeof(negotiationData), 0, sizeof(negotiationData));
+    negotiationData.proto = IRemoteObject::IF_PROT_DATABUS;
+
+    object.WaitForInit(&negotiationData);
+    EXPECT_EQ(object.isRemoteDead_, true);
+    EXPECT_EQ(object.GetProto(), IRemoteObject::IF_PROT_ERROR);
+    EXPECT_EQ(object.initState_.load(), 0);
+}
 #endif
 
 /**
@@ -1629,7 +1658,7 @@ HWTEST_F(IPCObjectProxyTest, GetDBinderNegotiationDataTest006, TestSize.Level1)
     ASSERT_EQ(ret, ERR_INVALID_DATA);
 }
 
-#ifdef OHOS_PLATFORM
+#ifndef EMULATOR_PLATFORM
 /**
  * @tc.name: CanPromoteTest001
  * @tc.desc: Verify the IPCObjectProxy::CanPromote function

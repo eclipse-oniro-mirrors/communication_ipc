@@ -74,8 +74,10 @@ static struct flat_binder_object *IpcIoPopRef(IpcIo *io)
         RPC_LOG_ERROR("Io push object current is null.");
         return NULL;
     }
-    if (io->offsetsLeft == 0) {
+    if ((io->offsetsLeft == 0) ||
+        (*(io->offsetsCur) != (size_t)(io->bufferCur - io->bufferBase))) {
         io->flag |= IPC_IO_OVERFLOW;
+        RPC_LOG_ERROR("Next offsetsCur does not match bufferCur.");
         return NULL;
     }
     struct flat_binder_object *obj = (struct flat_binder_object *)IoPop(io, sizeof(struct flat_binder_object));

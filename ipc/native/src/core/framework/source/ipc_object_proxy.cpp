@@ -613,7 +613,8 @@ void IPCObjectProxy::SendObituary()
     }
     for (auto iter = toBeReport.begin(); iter != toBeReport.end(); iter++) {
         if ((*iter)->IsDlclosed()) {
-            ZLOGE_NOFUNC(LABEL, "so has been dlclosed, sopath:%{public}s", (*iter)->soPath_.c_str());
+            ZLOGE_NOFUNC(LABEL, "so has been dlclosed, sopath:%{public}s, proxyHandle:%{public}d",
+                (*iter)->soPath_.c_str(), handle_);
             continue;
         }
         sptr<DeathRecipient> recipient = (*iter)->recipient_;
@@ -829,7 +830,7 @@ uint32_t IPCObjectProxy::GetStrongRefCountForStub()
 }
 // LCOV_EXCL_STOP
 
-#ifdef OHOS_PLATFORM
+#ifndef EMULATOR_PLATFORM
 // LCOV_EXCL_START
 bool IPCObjectProxy::CanPromote()
 {

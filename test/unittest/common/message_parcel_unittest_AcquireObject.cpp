@@ -126,7 +126,8 @@ void MessageParcelTest::TearDown()
 HWTEST_F(MessageParcelTest, AcquireObjectTest001, TestSize.Level1)
 {
     flat_binder_object *flat = nullptr;
-    AcquireObject(flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(flat, holders);
     EXPECT_EQ(flat, nullptr);
 }
 
@@ -141,7 +142,8 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest002, TestSize.Level1)
     flat.hdr.type = BINDER_TYPE_BINDER;
     flat.binder = 0;
 
-    AcquireObject(&flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(&flat, holders);
     EXPECT_EQ(flat.binder, 0);
 }
 
@@ -158,7 +160,9 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest004, TestSize.Level1)
     flat.hdr.type = BINDER_TYPE_HANDLE;
 
     EXPECT_CALL(mock, GetCurrent).WillOnce(Return(nullptr));
-    AcquireObject(&flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(&flat, holders);
+    EXPECT_EQ(holders.size(), 0);
     EXPECT_EQ(flat.hdr.type, BINDER_TYPE_HANDLE);
 }
 
@@ -172,7 +176,8 @@ HWTEST_F(MessageParcelTest, AcquireObjectTest006, TestSize.Level1)
     flat_binder_object flat;
     flat.hdr.type = BINDER_TYPE_PTR;
 
-    AcquireObject(&flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(&flat, holders);
     EXPECT_EQ(flat.hdr.type, BINDER_TYPE_PTR);
 }
 } // namespace OHOS

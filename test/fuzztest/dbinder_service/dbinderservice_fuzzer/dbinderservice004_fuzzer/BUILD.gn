@@ -27,6 +27,7 @@ ohos_fuzztest("DBinderService004FuzzTest") {
   ]
   include_dirs = [
     "../include",
+    "$SUBSYSTEM_DIR/ipc/native/src/core/dbinder/include",
   ]
   sources = [ "dbinderservice004_fuzzer.cpp" ]
   deps = [

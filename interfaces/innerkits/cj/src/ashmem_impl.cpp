@@ -59,7 +59,9 @@ int32_t AshmemImpl::MapTypedAshmem(uint32_t mapType)
         ZLOGE(LOG_LABEL, "ashmem is null");
         return errorDesc::OS_MMAP_ERROR;
     }
-    ashmem_->MapAshmem(mapType);
+    if (!ashmem_->MapAshmem(mapType)) {
+        ZLOGE(LOG_LABEL, "map ashmem failed");
+    }
     return 0;
 }
 
@@ -69,7 +71,9 @@ int32_t AshmemImpl::MapReadWriteAshmem()
         ZLOGE(LOG_LABEL, "ashmem is null");
         return errorDesc::OS_MMAP_ERROR;
     }
-    ashmem_->MapReadAndWriteAshmem();
+    if (!ashmem_->MapReadAndWriteAshmem()) {
+        ZLOGE(LOG_LABEL, "map read and write ashmem failed");
+    }
     return 0;
 }
 
@@ -79,7 +83,9 @@ int32_t AshmemImpl::MapReadonlyAshmem()
         ZLOGE(LOG_LABEL, "ashmem is null");
         return errorDesc::OS_MMAP_ERROR;
     }
-    ashmem_->MapReadOnlyAshmem();
+    if (!ashmem_->MapReadOnlyAshmem()) {
+        ZLOGE(LOG_LABEL, "map readonly ashmem failed");
+    }
     return 0;
 }
 

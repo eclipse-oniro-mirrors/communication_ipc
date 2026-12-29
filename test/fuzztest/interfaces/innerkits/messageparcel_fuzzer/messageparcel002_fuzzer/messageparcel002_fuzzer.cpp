@@ -23,19 +23,21 @@ void AcquireObjectFuzzTest001(FuzzedDataProvider &provider)
     flat.flags = provider.ConsumeIntegral<uint32_t>();
     flat.handle = provider.ConsumeIntegral<binder_uintptr_t>();
     flat.cookie = 0;
-    AcquireObject(&flat, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(&flat, holders);
 }
 
 void AcquireObjectFuzzTest002(FuzzedDataProvider &provider)
 {
-    AcquireObject(nullptr, nullptr);
+    std::vector<sptr<Parcelable>> holders;
+    AcquireObject(nullptr, holders);
     flat_binder_object flat;
     flat.flags = provider.ConsumeIntegral<uint32_t>();
     flat.handle = provider.ConsumeIntegral<binder_uintptr_t>();
     flat.cookie = 0;
     for (auto item : type) {
         flat.hdr.type = item;
-        AcquireObject(&flat, nullptr);
+        AcquireObject(&flat, holders);
     }
 }
 

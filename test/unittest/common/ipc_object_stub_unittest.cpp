@@ -203,7 +203,7 @@ HWTEST_F(IPCObjectStubTest, RemoveSessionNameTest002, TestSize.Level1)
     MessageParcel data;
     data.WriteString("ServerBinder");
     int result = testStub->RemoveSessionName(data);
-    EXPECT_EQ(result, IPC_STUB_REMOVE_SESSION_NAME_ERR);
+    EXPECT_EQ(result, IPC_STUB_INVALID_DATA_ERR);
 }
 
 /**

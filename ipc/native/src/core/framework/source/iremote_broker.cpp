@@ -120,13 +120,16 @@ void BrokerRegistration::Unregister(const std::u16string &descriptor)
         }
         soNameList += name;
     }
-    ZLOGW_NOFUNC(LABEL, "dlclosed so list:%{public}s", soNameList.c_str());
+    ZLOGD(LABEL, "dlclosed so list:%{public}s", soNameList.c_str());
 }
 
 sptr<IRemoteBroker> BrokerRegistration::NewInstance(const std::u16string &descriptor, const sptr<IRemoteObject> &object)
 {
     std::lock_guard<std::mutex> lockGuard(creatorMutex_);
-
+    if (isUnloading) {
+        ZLOGE(LABEL, "BrokerRegistration is Unloading, can not create remoteObject");
+        return nullptr;
+    }
     sptr<IRemoteBroker> broker;
     if (object != nullptr) {
         if (object->IsProxyObject()) {

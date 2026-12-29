@@ -122,6 +122,7 @@ public:
     void BlockUntilThreadAvailable();
     void LockForNumExecuting();
     void UnlockForNumExecuting();
+    int32_t GetExecutingThreadNum();
 
 #ifndef CONFIG_IPC_SINGLE
     bool AttachRawData(int32_t socketId, uint64_t seqNumber, std::shared_ptr<InvokerRawData> rawData);
@@ -245,7 +246,7 @@ private:
     // for DFX
     std::mutex mutex_;
     std::condition_variable cv_;
-    int numExecuting_ = 0;
+    std::atomic<int32_t> numExecuting_ = 0;
     int numWaitingForThreads_ = 0;
     uint64_t numExecutingFullLastTime_ = 0;
 

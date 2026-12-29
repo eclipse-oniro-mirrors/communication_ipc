@@ -564,7 +564,7 @@ napi_value NAPI_MessageSequence::JS_readLongArray(napi_env env, napi_callback_in
 
     uint32_t arrayLength = napiSequence->nativeParcel_->ReadUint32();
     if (argc > 0) {
-        CHECK_READ_LENGTH(env, (size_t)arrayLength, BYTE_SIZE_32, napiSequence);
+        CHECK_READ_LENGTH(env, (size_t)arrayLength, BYTE_SIZE_64, napiSequence);
         napi_value argv[ARGV_LENGTH_1] = {0};
         napi_value checkArgsResult = JS_checkReadArrayArgs(env, info, argc, thisVar, argv);
         if (checkArgsResult == nullptr) {
@@ -616,7 +616,7 @@ napi_value NAPI_MessageSequence::JS_readFloatArray(napi_env env, napi_callback_i
 
     uint32_t arrayLength = napiSequence->nativeParcel_->ReadUint32();
     if (argc > 0) {
-        CHECK_READ_LENGTH(env, (size_t)arrayLength, BYTE_SIZE_32, napiSequence);
+        CHECK_READ_LENGTH(env, (size_t)arrayLength, sizeof(double), napiSequence);
         napi_value argv[ARGV_LENGTH_1] = {0};
         napi_value checkArgsResult = JS_checkReadArrayArgs(env, info, argc, thisVar, argv);
         if (checkArgsResult == nullptr) {
@@ -848,8 +848,8 @@ napi_value NAPI_MessageSequence::JS_readParcelableArray(napi_env env, napi_callb
     }
 
     uint32_t arrayLength = napiSequence->nativeParcel_->ReadUint32();
-    // checking here is not accurate, but we can defend some extreme attacking case.
-    CHECK_READ_LENGTH(env, (size_t)arrayLength, BYTE_SIZE_8, napiSequence);
+    // Each element has a 4-byte int32_t prefix before its marshalled payload.
+    CHECK_READ_LENGTH(env, (size_t)arrayLength, BYTE_SIZE_32, napiSequence);
 
     uint32_t length = 0;
     napi_get_array_length(env, argv[ARGV_INDEX_0], &length);

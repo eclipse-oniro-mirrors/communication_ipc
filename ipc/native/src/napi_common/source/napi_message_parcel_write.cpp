@@ -1330,6 +1330,8 @@ napi_value NAPI_MessageParcel::JS_WriteRawData(napi_env env, napi_callback_info 
     NAPI_ASSERT(env, valueType == napi_number, "type mismatch for param 2");
     int32_t size = 0;
     napi_get_value_int32(env, argv[ARGV_INDEX_1], &size);
+    NAPI_ASSERT_BASE(env, size >= 0 && static_cast<uint32_t>(size) <= arrayLength,
+        "size parameter is out of bounds", nullptr);
     NAPI_MessageParcel *napiParcel = nullptr;
     napi_unwrap(env, thisVar, reinterpret_cast<void **>(&napiParcel));
     NAPI_ASSERT_BASE(env, napiParcel != nullptr, "napiParcel is null", nullptr);

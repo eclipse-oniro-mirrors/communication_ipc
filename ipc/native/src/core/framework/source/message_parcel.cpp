@@ -51,7 +51,7 @@ using namespace IPC_SINGLE;
 #endif
 static constexpr OHOS::HiviewDFX::HiLogLabel LOG_LABEL = { LOG_CORE, LOG_ID_IPC_PARCEL, "MessageParcel" };
 
-void AcquireObject(flat_binder_object *flat, const void *cookie)
+void AcquireObject(flat_binder_object *flat, std::vector<sptr<Parcelable>> &holders_)
 {
     if (flat == nullptr) {
         return;
@@ -59,17 +59,19 @@ void AcquireObject(flat_binder_object *flat, const void *cookie)
     switch (flat->hdr.type) {
         case BINDER_TYPE_BINDER:
             if (flat->binder && flat->cookie != 0) {
-                reinterpret_cast<IRemoteObject *>(flat->cookie)->IncStrongRef(cookie);
+                holders_.push_back(
+                    sptr<IRemoteObject>(reinterpret_cast<IRemoteObject *>(flat->cookie)));
             }
             break;
         case BINDER_TYPE_HANDLE: {
             IPCProcessSkeleton *current = IPCProcessSkeleton::GetCurrent();
-            IRemoteObject *remoteObject = nullptr;
-            if (current != nullptr) {
-                remoteObject = current->QueryObject(current->MakeHandleDescriptor(flat->handle));
+            if (current == nullptr) {
+                break;
             }
+            sptr<IRemoteObject> remoteObject =
+                current->QueryObject(current->MakeHandleDescriptor(flat->handle));
             if (remoteObject != nullptr) {
-                remoteObject->IncStrongRef(cookie);
+                holders_.push_back(remoteObject);
             }
             break;
         }
@@ -409,32 +411,32 @@ bool MessageParcel::WriteRawData(const void *data, size_t size)
         return false;
     }
     fdsan_exchange_owner_tag(fd, 0, IPC_FD_TAG);
-    writeRawDataFd_ = fd;
 
     int result = AshmemSetProt(fd, PROT_READ | PROT_WRITE);
     if (result < 0) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "AshmemSetProt failed");
         return false;
     }
     void *ptr = ::mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (ptr == MAP_FAILED) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "mmap failed");
         return false;
     }
     if (!WriteFileDescriptor(fd)) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
         ::munmap(ptr, size);
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "WriteFileDescriptor failed");
         return false;
     }
     if (memcpy_s(ptr, size, data, size) != EOK) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
         ::munmap(ptr, size);
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "memcpy_s failed");
         return false;
     }
+    writeRawDataFd_ = fd;
     kernelMappedWrite_ = ptr;
     rawDataSize_ = size;
     return true;
@@ -471,26 +473,30 @@ const void *MessageParcel::ReadRawDataInner(size_t size)
         }
         return rawData_.get();
     }
+    if (kernelMappedRead_ != nullptr) {
+        ZLOGE(LOG_LABEL, "kernelMappedRead_ is not null");
+        return nullptr;
+    }
     int fd = ReadFileDescriptor();
     if (fd < 0) {
         ZLOGE(LOG_LABEL, "fd is less than 0");
         return nullptr;
     }
     fdsan_exchange_owner_tag(fd, 0, IPC_FD_TAG);
-    readRawDataFd_ = fd;
 
     int ashmemSize = AshmemGetSize(fd);
     if (ashmemSize < 0 || size_t(ashmemSize) < size) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "ashmemSize:%{public}d less than size:%{public}zu", ashmemSize, size);
         return nullptr;
     }
     void *ptr = ::mmap(nullptr, size, PROT_READ, MAP_SHARED, fd, 0);
     if (ptr == MAP_FAILED) {
-        // Do not close fd here, which will be closed in MessageParcel's destructor.
+        fdsan_close_with_tag(fd, IPC_FD_TAG);
         ZLOGE(LOG_LABEL, "mmap is failed");
         return nullptr;
     }
+    readRawDataFd_ = fd;
     kernelMappedRead_ = ptr;
     rawDataSize_ = size;
     return ptr;
@@ -498,10 +504,10 @@ const void *MessageParcel::ReadRawDataInner(size_t size)
 
 const void *MessageParcel::ReadRawData(size_t size)
 {
-    if (size == 0) {
+    if (size == 0 || size > MAX_RAWDATA_SIZE) {
         uint64_t curTime = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now().time_since_epoch()).count());
-        ZLOGE(LOG_LABEL, "the parameter size is 0, time:%{public}" PRIu64, curTime);
+        ZLOGE(LOG_LABEL, "the parameter size is invalid, size:%{public}zu, time:%{public}" PRIu64, size, curTime);
         return nullptr;
     }
     size_t bufferSize = static_cast<size_t>(ReadInt32());
@@ -623,22 +629,21 @@ bool MessageParcel::Append(MessageParcel &data)
         return false;
     }
     for (size_t index = 0; index < objectSize; index++) {
-        if (EnsureObjectsCapacity()) {
-            size_t offset = writeCursorOld + newObjectOffsets[index];
-            if (!WriteObjectOffset(offset)) {
-                ZLOGE(LOG_LABEL, "failed to write object offset");
-                return false;
-            }
-            flat_binder_object *flat = reinterpret_cast<flat_binder_object *>(this->GetData() + offset);
-            if (flat == nullptr) {
-                ZLOGE(LOG_LABEL, "flat binder object is nullptr");
-                return false;
-            }
-            AcquireObject(flat, this);
-        } else {
-            ZLOGE(LOG_LABEL, "Failed to ensure parcel capacity");
+        if (!EnsureObjectsCapacity()) {
+            ZLOGE(LOG_LABEL, "failed to ensure parcel capacity");
             return false;
         }
+        size_t offset = writeCursorOld + newObjectOffsets[index];
+        flat_binder_object *flat = reinterpret_cast<flat_binder_object *>(this->GetData() + offset);
+        if (flat == nullptr) {
+            ZLOGE(LOG_LABEL, "flat binder object is nullptr");
+            return false;
+        }
+        if (!WriteObjectOffset(offset)) {
+            ZLOGE(LOG_LABEL, "failed to write object offset");
+            return false;
+        }
+        AcquireObject(flat, holders_);
     }
     return true;
 }
