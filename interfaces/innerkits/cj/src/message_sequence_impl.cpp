@@ -573,6 +573,34 @@ int32_t MessageSequenceImpl::CJ_WriteStringArray(CJStringArray value)
     return 0;
 }
 
+int32_t MessageSequenceImpl::CJ_WriteStringArrayChecked(CJStringArray value)
+{
+    if (nativeParcel_ == nullptr || (value.len != 0 && value.data == nullptr)) {
+        return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+    }
+    const size_t pos = nativeParcel_->GetWritePosition();
+    nativeParcel_->WriteUint32(value.len);
+    for (uint32_t i = 0; i < value.len; ++i) {
+        std::u16string text;
+        if (!DecodeRpcUtf8(value.data[i], text)) {
+            nativeParcel_->RewindWrite(pos);
+            return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+        }
+        if (text.size() >= MAX_BYTES_LENGTH) {
+            nativeParcel_->RewindWrite(pos);
+            return errorDesc::CHECK_PARAM_ERROR;
+        }
+        if (!RewindIfWriteCheckFail(BYTE_SIZE_32 * text.size(), pos)) {
+            return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+        }
+        if (!nativeParcel_->WriteString16(text)) {
+            nativeParcel_->RewindWrite(pos);
+            return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+        }
+    }
+    return 0;
+}
+
 int32_t MessageSequenceImpl::CJ_WriteArrayBuffer(int32_t typeCode, void* value, size_t byteLength)
 {
     if (nativeParcel_ == nullptr || value == nullptr) {
@@ -1048,6 +1076,49 @@ CJStringArray MessageSequenceImpl::CJ_ReadStringArray(int32_t* errCode)
     }
     *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
     return arr;
+}
+
+CJStringArray MessageSequenceImpl::CJ_ReadStringArrayChecked(int32_t* errCode)
+{
+    if (errCode == nullptr) {
+        return {};
+    }
+    *errCode = 0;
+    CJStringArray result {};
+    if (nativeParcel_ == nullptr) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+        return result;
+    }
+    const size_t count = nativeParcel_->ReadUint32();
+    if (count == 0) {
+        return result;
+    }
+    if (count > nativeParcel_->GetReadableBytes() / BYTE_SIZE_32 || count > SIZE_MAX / sizeof(char*)) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+        return result;
+    }
+    result.data = static_cast<char**>(calloc(count, sizeof(char*)));
+    if (result.data == nullptr) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+        return result;
+    }
+    // The caller owns the array even on failure. Only count successfully filled slots.
+    for (; result.len < count; ++result.len) {
+        if (nativeParcel_->GetReadableBytes() == 0) {
+            break;
+        }
+        std::string text;
+        if (!EncodeRpcUtf16(nativeParcel_->ReadString16(), text)) {
+            *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+            break;
+        }
+        result.data[result.len] = MallocCString(text);
+        if (!text.empty() && result.data[result.len] == nullptr) {
+            *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+            break;
+        }
+    }
+    return result;
 }
 
 std::vector<int8_t> MessageSequenceImpl::CJ_ReadInt8ArrayBuffer(int32_t* errCode)
