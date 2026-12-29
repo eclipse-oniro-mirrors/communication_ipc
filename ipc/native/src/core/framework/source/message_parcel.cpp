@@ -573,6 +573,9 @@ int32_t MessageParcel::ReadException()
 
 bool MessageParcel::WriteAshmem(sptr<Ashmem> ashmem)
 {
+    if (ashmem == nullptr) {
+        return false;
+    }
     int fd = ashmem->GetAshmemFd();
     int32_t size = ashmem->GetAshmemSize();
     if (fd < 0 || size <= 0) {

@@ -843,6 +843,7 @@ napi_value NAPI_MessageParcel::JS_ReadAshmem(napi_env env, napi_callback_info in
     napi_unwrap(env, thisVar, reinterpret_cast<void **>(&napiParcel));
     NAPI_ASSERT_BASE(env, napiParcel != nullptr, "napiParcel is null", nullptr);
     sptr<Ashmem> nativeAshmem = napiParcel->nativeParcel_->ReadAshmem();
+    NAPI_ASSERT_BASE(env, nativeAshmem != nullptr, "nativeAshmem is null", nullptr);
     napi_value global = nullptr;
     napi_status status = napi_get_global(env, &global);
     NAPI_ASSERT(env, status == napi_ok, "get napi global failed");
