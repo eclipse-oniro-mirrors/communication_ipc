@@ -30,7 +30,124 @@ using namespace OHOS::FFI;
 
 namespace OHOS {
 static const size_t ARGV_LENGTH_1 = 1;
+namespace {
+void WriteCheckedText(int64_t id, const char* value, int32_t* errCode,
+    int32_t (MessageSequenceImpl::*write)(std::u16string))
+{
+    if (errCode == nullptr) {
+        return;
+    }
+    const auto rpc = FFIData::GetData<MessageSequenceImpl>(id);
+    std::u16string text;
+    if (!rpc || !DecodeRpcUtf8(value, text)) {
+        *errCode = errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+        return;
+    }
+    if (text.size() >= MAX_BYTES_LENGTH) {
+        *errCode = errorDesc::CHECK_PARAM_ERROR;
+        return;
+    }
+    *errCode = (rpc.GetRefPtr()->*write)(std::move(text));
+}
+
+char* CopyCheckedText(const std::u16string& input, int32_t* errCode)
+{
+    if (errCode == nullptr) {
+        return nullptr;
+    }
+    std::string text;
+    if (!EncodeRpcUtf16(input, text)) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+        return nullptr;
+    }
+    char* result = MallocCString(text);
+    if (result == nullptr && !text.empty()) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+    }
+    return result;
+}
+}
+
 extern "C" {
+void FfiRpcMessageSequenceImplWriteInterfaceTokenChecked(int64_t id, const char* value, int32_t* errCode)
+{
+    WriteCheckedText(id, value, errCode, &MessageSequenceImpl::CJ_WriteInterfaceToken);
+}
+
+char* FfiRpcMessageSequenceImplReadInterfaceTokenChecked(int64_t id, int32_t* errCode)
+{
+    if (errCode == nullptr) {
+        return nullptr;
+    }
+    const auto rpc = FFIData::GetData<MessageSequenceImpl>(id);
+    if (!rpc) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+        return nullptr;
+    }
+    const auto value = rpc->CJ_ReadInterfaceToken(errCode);
+    return *errCode == 0 ? CopyCheckedText(value, errCode) : nullptr;
+}
+
+void FfiRpcMessageSequenceImplWriteStringChecked(int64_t id, const char* value, int32_t* errCode)
+{
+    WriteCheckedText(id, value, errCode, &MessageSequenceImpl::CJ_WriteString);
+}
+
+char* FfiRpcMessageSequenceImplReadStringChecked(int64_t id, int32_t* errCode)
+{
+    if (errCode == nullptr) {
+        return nullptr;
+    }
+    const auto rpc = FFIData::GetData<MessageSequenceImpl>(id);
+    if (!rpc) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+        return nullptr;
+    }
+    const auto value = rpc->CJ_ReadString(errCode);
+    return *errCode == 0 ? CopyCheckedText(value, errCode) : nullptr;
+}
+
+void FfiRpcMessageSequenceImplWriteStringArrayChecked(int64_t id, OHOS::CJStringArray value, int32_t* errCode)
+{
+    if (errCode == nullptr) {
+        return;
+    }
+    const auto rpc = FFIData::GetData<MessageSequenceImpl>(id);
+    *errCode = rpc ? rpc->CJ_WriteStringArrayChecked(value) : errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+}
+
+OHOS::CJStringArray FfiRpcMessageSequenceImplReadStringArrayChecked(int64_t id, int32_t* errCode)
+{
+    if (errCode == nullptr) {
+        return {};
+    }
+    const auto rpc = FFIData::GetData<MessageSequenceImpl>(id);
+    if (!rpc) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+        return {};
+    }
+    return rpc->CJ_ReadStringArrayChecked(errCode);
+}
+
+char* FfiRpcMessageSequenceImplReadExceptionChecked(int64_t id, int32_t* errCode)
+{
+    if (errCode == nullptr) {
+        return nullptr;
+    }
+    const auto rpc = FFIData::GetData<MessageSequenceImpl>(id);
+    const auto parcel = rpc ? rpc->GetMessageParcel() : nullptr;
+    if (!parcel) {
+        *errCode = errorDesc::READ_DATA_FROM_MESSAGE_SEQUENCE_ERROR;
+        return nullptr;
+    }
+    *errCode = parcel->ReadInt32();
+    if (*errCode == 0) {
+        return nullptr;
+    }
+    std::string text;
+    return EncodeRpcUtf16(parcel->ReadString16(), text) ? MallocCString(text) : nullptr;
+}
+
 int64_t FfiRpcMessageSequenceImplCreate()
 {
     ZLOGD(LOG_LABEL, "[RPC] FfiRpcMessageSequenceImplCreate start");

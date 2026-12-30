@@ -22,6 +22,15 @@
 #include "napi/native_api.h"
 
 extern "C" {
+FFI_EXPORT void FfiRpcMessageSequenceImplWriteInterfaceTokenChecked(int64_t id, const char* value, int32_t* errCode);
+FFI_EXPORT char* FfiRpcMessageSequenceImplReadInterfaceTokenChecked(int64_t id, int32_t* errCode);
+FFI_EXPORT void FfiRpcMessageSequenceImplWriteStringChecked(int64_t id, const char* value, int32_t* errCode);
+FFI_EXPORT char* FfiRpcMessageSequenceImplReadStringChecked(int64_t id, int32_t* errCode);
+FFI_EXPORT void FfiRpcMessageSequenceImplWriteStringArrayChecked(
+    int64_t id, OHOS::CJStringArray value, int32_t* errCode);
+FFI_EXPORT OHOS::CJStringArray FfiRpcMessageSequenceImplReadStringArrayChecked(int64_t id, int32_t* errCode);
+FFI_EXPORT char* FfiRpcMessageSequenceImplReadExceptionChecked(int64_t id, int32_t* errCode);
+
 FFI_EXPORT int64_t FfiRpcMessageSequenceImplCreate();
 FFI_EXPORT void FfiRpcMessageSequenceImplWriteInterfaceToken(int64_t id, char* token, int32_t* errCode);
 FFI_EXPORT char* FfiRpcMessageSequenceImplReadInterfaceToken(int64_t id, int32_t* errCode);

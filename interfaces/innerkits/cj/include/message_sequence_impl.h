@@ -51,6 +51,9 @@ public:
     int32_t CJ_WriteNoException();
     std::string CJ_ReadException(int32_t* errCode);
 
+    int32_t CJ_WriteStringArrayChecked(CJStringArray value);
+    CJStringArray CJ_ReadStringArrayChecked(int32_t* errCode);
+
     int32_t CJ_WriteByte(int8_t value);
     int32_t CJ_WriteShort(int16_t value);
     int32_t CJ_WriteInt(int32_t value);

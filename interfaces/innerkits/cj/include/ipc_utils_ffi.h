@@ -136,6 +136,8 @@ typedef struct {
     uint32_t len;
 } RemoteObjectArray;
 
+bool DecodeRpcUtf8(const char* input, std::u16string& output);
+bool EncodeRpcUtf16(const std::u16string& input, std::string& output);
 char* MallocCString(const std::string& origin);
 
 #define ZLOGF(LOG_LABEL, fmt, args...)                                                                            \
