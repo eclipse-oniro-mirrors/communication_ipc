@@ -96,12 +96,6 @@ public:
     int SendRequest(int handle, uint32_t code, MessageParcel &data, MessageParcel &reply,
         MessageOption &option) override;
 
-#ifdef FREEZE_PROCESS_ENABLED
-    int32_t Freeze(uint32_t pid, bool freeze, uint32_t timeout) override;
-
-    int32_t GetProcessFreezeInfo(uint32_t pid, bool &isFrozen) override;
-#endif // FREEZE_PROCESS_ENABLED
-
     int SendReply(MessageParcel &reply, uint32_t flags, int32_t result) override;
 
     bool FlattenObject(Parcel &parcel, const IRemoteObject *object) const override;
@@ -165,6 +159,12 @@ public:
 #ifndef CONFIG_IPC_SINGLE
     sptr<IRemoteObject> GetSAMgrObject() override;
 #endif
+
+#ifdef FREEZE_PROCESS_ENABLED
+    int32_t Freeze(uint32_t pid, bool freeze, uint32_t timeout) override;
+
+    int32_t GetProcessFreezeInfo(uint32_t pid, bool &isFrozen) override;
+#endif // FREEZE_PROCESS_ENABLED
 
 #ifdef MEMORY_USAGE_ENABLED
     int32_t GetMemoryUsage(uint32_t pid, unsigned long &totalSize, unsigned long &oneWayFreeSize) override;

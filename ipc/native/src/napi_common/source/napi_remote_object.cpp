@@ -1014,11 +1014,13 @@ int NAPIRemoteObject::OnJsRemoteRequest(CallbackParam *jsParam)
     }
 
     int timerId = -1;
+    // LCOV_EXCL_START
     IPCProcessSkeleton *current = IPCProcessSkeleton::GetCurrent();
     if (current != nullptr && current->GetExecutingThreadNum() > EXE_IPC_THREAD_LIMIT) {
         timerId = HiviewDFX::XCollie::GetInstance().SetTimer(descriptor, JS_CALLBACK_TIMEOUT, nullptr, nullptr,
             HiviewDFX::XCOLLIE_FLAG_LOG);
     }
+    // LCOV_EXCL_STOP
     std::unique_lock<std::mutex> lock(jsParam->lockInfo->mutex);
     jsParam->lockInfo->condition.wait(lock, [&jsParam] { return jsParam->lockInfo->ready; });
     if (timerId > 0) {

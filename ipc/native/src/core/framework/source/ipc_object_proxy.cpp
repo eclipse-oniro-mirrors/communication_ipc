@@ -413,13 +413,11 @@ void IPCObjectProxy::WaitForInit(const void *dbinderData)
             initSuccess = false;
         }
 #endif
-        if (initSuccess) {
-            initState_.store(INITIALIZED, std::memory_order_release);
-        } else {
-            // 初始化失败，重置状态
+        if (!initSuccess) {
             initState_.store(0, std::memory_order_release);
             return;
         }
+        initState_.store(INITIALIZED, std::memory_order_release);
     } else if (expected == 1) {
         // 其他线程正在初始化，等待完成
         for (int i = 0; i < WAIT_RETRY_NUMBER; i++) {
@@ -446,11 +444,6 @@ void IPCObjectProxy::WaitForInit(const void *dbinderData)
         }
 #endif
     }
-    IncRefToRemoteIfNeeded();
-}
-
-void IPCObjectProxy::IncRefToRemoteIfNeeded()
-{
 #ifndef CONFIG_IPC_SINGLE
     if (proto_ == IRemoteObject::IF_PROT_DATABUS) {
         if (IncRefToRemote() != ERR_NONE) {
